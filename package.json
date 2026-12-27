@@ -1,0 +1,33 @@
+{
+  "name": "fishingsimulator",
+  "version": "1.0.0",
+  "description": "Stillwater, a first-person freshwater fishing simulator",
+  "scripts": {
+    "test": "node --test",
+    "dev": "vite",
+    "build": "vite build",
+    "e2e": "node e2e/planning.mjs && node e2e/play.mjs",
+    "offline": "node tools/offline.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suma1729/FishingSimulator.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/suma1729/FishingSimulator/issues"
+  },
+  "homepage": "https://github.com/suma1729/FishingSimulator#readme",
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource/cormorant-garamond": "^6.0.1",
+    "lucide": "^1.96.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}
