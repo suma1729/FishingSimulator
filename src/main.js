@@ -1,3 +1,7 @@
+import { Expedition, readyToTravel } from './expedition.js'
+import { destinations, newPlan, planning, logbook, recordRelease, artwork } from './plans.js'
+import { REGIONS, PROFILES } from './regions.js'
+import './expansion.css'
 import { terrain } from './chart.js'
 import '@fontsource-variable/manrope'
 import '@fontsource/cormorant-garamond/latin-600.css'
@@ -26,6 +30,7 @@ import { play } from './play.js'
 const root = document.querySelector('main')
 const defaults = {
   cast: 'KeyC',
+  jig: 'KeyJ',
   reel: 'Space',
   hook: 'KeyF',
   land: 'KeyE',
@@ -50,9 +55,18 @@ const prefs = {
   gesture: 70,
   keys: { ...defaults },
   done: [],
+  records: {},
+  seen: {},
+  assist: false,
   index: 0,
   ...JSON.parse(localStorage.stillwater1 || '{}'),
 }
+// Preserve a legacy binding even when J was previously used for another action.
+if (!prefs.keys.jig)
+  prefs.keys.jig = Array.from('JKLIGQZXYUBNRMPOVCATHWESDF', (c) => 'Key' + c).find(
+    (code) => !Object.values(prefs.keys).includes(code),
+  )
+prefs.keys = { ...defaults, ...prefs.keys }
 const save = () => (localStorage.stillwater1 = JSON.stringify(prefs))
 let index = prefs.index,
   m,
@@ -96,13 +110,82 @@ function show(id, content, back = 'home') {
 }
 function home() {
   session = null
+  plan = null
+  returnToPlan = false
   quick = false
   show(
     'home',
     `<section class="home"><div class="brand">${emblem}<h1>Stillwater</h1><div class="subtitle">Fishing Simulator</div><div class="actions">
- ${btn('start', prefs.started ? 'Continue' : 'Start fishing', 'play', 'primary')}${btn('missions', 'Missions', 'map')}${btn('settings', 'Settings', 'settings')}</div></div>
+ ${btn('start', prefs.started ? 'Continue' : 'Start fishing', 'play', 'primary')}${btn('grounds', 'Fishing grounds', 'map')}${btn('library', 'Field films', 'play')}${btn('journal', 'Field journal', 'book-open')}</div><div class="menuLinks">${btn('missions', 'Lake missions', 'fish', 'flat')}${btn('settings', 'Settings', 'settings', 'flat')}</div></div>
  <div class="foot row"><button data-action="sound" aria-label="Toggle sound" title="Sound ${prefs.sound ? 'on' : 'off'}">${icon(prefs.sound ? 'volume-2' : 'volume-x')}</button><span class="row">${icon('map-pin')}Reedwater Lake</span></div></section>`,
   )
+}
+let plan = null,
+  returnToPlan = false
+async function film(mode, after, force = false) {
+  if (!force && prefs.seen[mode]) return after()
+  screen = 'film'
+  const { showFilms } = await import('./films.js')
+  showFilms(
+    root,
+    mode,
+    () => {
+      if (mode !== 'library') {
+        prefs.seen[mode] = true
+        save()
+      }
+      after()
+    },
+    prefs,
+  )
+}
+function grounds() {
+  plan = null
+  returnToPlan = false
+  show('grounds', destinations())
+}
+function visit() {
+  show('trip', planning(plan), 'grounds')
+}
+function journal(id = 'pike') {
+  show('journal', logbook(prefs.records, id), returnToPlan ? 'visit' : 'home')
+}
+function choose(mode) {
+  if (mode === 'shore') return film('shore', missions)
+  plan = newPlan(mode)
+  film(mode, visit)
+}
+function summary() {
+  const s = session,
+    win = s.won
+  show(
+    'report',
+    `<section class="panel center"><small>${s.map.name} · ${clock(360 - s.left)} elapsed</small>
+ <h2>${win ? 'Expedition complete' : 'Time’s up'}</h2><div class="paper">${artwork(s.m.id)}
+ ${s.catches.map((f) => '<p>' + PROFILES[f.id].name + ' · ' + f.length + ' cm · Released</p>').join('') || 'No fish landed'}
+ </div><p>${s.events.filter((e) => e.type === 'bite').length} takes · ${s.events.filter((e) => e.type === 'loss').length} lost · ${s.events.filter((e) => e.type === 'missNet').length} missed approaches</p>
+ <p>${s.events.filter((e) => e.type === 'loss').at(-1)?.reason || s.site.clue} ${PROFILES[s.m.id].technique}</p>
+ <div class="row bar">${btn('visit', 'Review plan')}${btn('journal', 'Field journal')}${btn('depart', 'Try again', 'rotate-ccw', 'primary')}</div></section>`,
+    'grounds',
+  )
+}
+async function depart() {
+  if (!readyToTravel(plan)) return
+  screen = 'game'
+  session = new Expedition(plan)
+  prefs.lastTrip = plan.mode
+  prefs.started = true
+  save()
+  await play(root, session, prefs, sound, (a) => {
+    if (a === 'released') {
+      recordRelease(session, prefs)
+      save()
+      return
+    }
+    if (a === 'report') summary()
+    else if (a === 'setup') visit()
+    else home()
+  })
 }
 function missions() {
   show(
@@ -286,9 +369,9 @@ function settings() {
   show(
     'settings',
     `<section class="panel center"><h2>Settings</h2><div class="grid">
- ${['sound', 'reduced', 'contrast', 'quality'].map((k, i) => btn('pref:' + k, ['Sound', 'Reduced motion', 'High contrast labels', 'Graphics'][i] + ' · ' + (k === 'quality' ? prefs[k] : prefs[k] ? 'On' : 'Off'))).join('')}
+ ${['sound', 'reduced', 'contrast', 'quality', 'assist'].map((k, i) => btn('pref:' + k, ['Sound', 'Reduced motion', 'High contrast labels', 'Graphics', 'Longer reel taps'][i] + ' · ' + (k === 'quality' ? prefs[k] : prefs[k] ? 'On' : 'Off'))).join('')}
  <label>Pointer sensitivity<input type="range" min=".4" max="2" step=".1" value="${prefs.sensitivity}" data-setting="sensitivity"></label><label>Upward flick threshold<input type="range" min="30" max="160" value="${prefs.gesture}" data-setting="gesture"></label></div>
- <small>Controls · select an action and press a key</small><p>Move to aim or angle the rod. Hold the left mouse button to cast. Flick up to hook. Scroll to adjust drag.</p><div class="grid">${Object.entries(
+ <small>Controls · select an action and press a key</small><p>Move to aim or angle the rod. Hold the left mouse button to cast. Flick up to hook. Scroll to adjust drag. Tap to reel. Longer taps reduce the number of presses needed at the same top speed.</p><div class="grid">${Object.entries(
    prefs.keys,
  )
    .map(([k, v]) => btn('bind:' + k, k + ' · ' + v.replace('Key', '')))
@@ -317,6 +400,7 @@ function report() {
 }
 async function launch(resume = false) {
   screen = 'game'
+  prefs.lastTrip = null
   prefs.index = index
   prefs.started = true
   save()
@@ -332,6 +416,11 @@ async function launch(resume = false) {
   session.paused = false
   quick = false
   await play(root, session, prefs, sound, (action) => {
+    if (action === 'released') {
+      recordRelease(session, prefs)
+      save()
+      return
+    }
     if (action === 'trained') {
       prefs.trained = true
       save()
@@ -348,6 +437,12 @@ async function launch(resume = false) {
 root.onchange = (e) => {
   const a = e.target,
     k = a.dataset.field
+  if (a.dataset.plan) {
+    const k = a.dataset.plan
+    plan[k] = a.type === 'checkbox' ? a.checked : a.value
+    visit()
+    return
+  }
   if (a.dataset.setting) {
     prefs[a.dataset.setting] = +a.value
     save()
@@ -383,8 +478,32 @@ root.onclick = (e) => {
       save()
       home()
     },
-    start: () => brief(prefs.index),
-    mission: () => brief(i),
+    start: () => (prefs.lastTrip ? choose(prefs.lastTrip) : film('shore', () => brief(prefs.index))),
+    grounds,
+    choose: () => choose(k),
+    visit,
+    depart,
+    journal: () => {
+      returnToPlan = false
+      journal()
+    },
+    profile: () => journal(k),
+    study: () => {
+      returnToPlan = true
+      journal(plan.target)
+    },
+    library: () => film('library', home, true),
+    intro: () => film(plan.mode, visit, true),
+    waypoint: () => {
+      plan.focus = i
+      if (plan.mode === 'ice') {
+        plan.route = REGIONS.ice.spots[i].closed ? [] : [i]
+        plan.conditions = false
+      } else if (plan.route.includes(i)) plan.route = plan.route.filter((v) => v !== i)
+      else plan.route.push(i)
+      visit()
+    },
+    mission: () => film('shore', () => brief(i)),
     prepare: () => prep(),
     tab: () => prep(tabs[i]),
     spot: () => {

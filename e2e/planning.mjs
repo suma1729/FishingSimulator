@@ -6,6 +6,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 800 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
+  await page.addInitScript(() => (localStorage.stillwater1 ??= JSON.stringify({ seen: { shore: true } })))
   await page.goto(process.env.URL || 'http://localhost:3000')
   const click = (a) =>
     page
