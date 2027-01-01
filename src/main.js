@@ -162,7 +162,7 @@ function summary() {
     'report',
     `<section class="panel center"><small>${s.map.name} · ${clock(360 - s.left)} elapsed</small>
  <h2>${win ? 'Expedition complete' : 'Time’s up'}</h2><div class="paper">${artwork(s.m.id)}
- ${s.catches.map((f) => '<p>' + PROFILES[f.id].name + ' · ' + f.length + ' cm · Released</p>').join('') || 'No fish landed'}
+ ${s.catches.map((f) => '<p>' + PROFILES[f.id].name + ' · ' + f.length + ' cm · Released</p>' + (f.id === 'marlin' ? `<strong class="trophy">${icon('trophy')} Bluewater trophy</strong><p>${clock(f.fightSeconds)} fight · ${f.maxLine} m of line out at peak</p>` : '')).join('') || 'No fish landed'}
  </div><p>${s.events.filter((e) => e.type === 'bite').length} takes · ${s.events.filter((e) => e.type === 'loss').length} lost · ${s.events.filter((e) => e.type === 'missNet').length} missed approaches</p>
  <p>${s.events.filter((e) => e.type === 'loss').at(-1)?.reason || s.site.clue} ${PROFILES[s.m.id].technique}</p>
  <div class="row bar">${btn('visit', 'Review plan')}${btn('journal', 'Field journal')}${btn('depart', 'Try again', 'rotate-ccw', 'primary')}</div></section>`,
@@ -439,6 +439,9 @@ root.onchange = (e) => {
     k = a.dataset.field
   if (a.dataset.plan) {
     const k = a.dataset.plan
+    if (k === 'target' && a.value === 'marlin') plan.gear = 'marlin-troll'
+    else if (k === 'target' && plan.target === 'marlin' && plan.gear === 'marlin-troll')
+      plan.gear = REGIONS.sea.gear[REGIONS.sea.species.indexOf(a.value)].id
     plan[k] = a.type === 'checkbox' ? a.checked : a.value
     visit()
     return
@@ -485,7 +488,7 @@ root.onclick = (e) => {
     depart,
     journal: () => {
       returnToPlan = false
-      journal()
+      journal(screen === 'report' && plan ? plan.target : 'pike')
     },
     profile: () => journal(k),
     study: () => {
@@ -493,6 +496,7 @@ root.onclick = (e) => {
       journal(plan.target)
     },
     library: () => film('library', home, true),
+    marlinFilm: () => film('marlin', visit, true),
     intro: () => film(plan.mode, visit, true),
     waypoint: () => {
       plan.focus = i

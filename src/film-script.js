@@ -101,7 +101,7 @@ export const films = [
   [
     'sea',
     'A floating forest',
-    'EF',
+    'EFO',
     [
       [
         'boat',
@@ -111,7 +111,7 @@ export const films = [
       [
         'raft',
         'Sargassum',
-        'Currents carry this brown seaweed. Tiny gas-filled floats hold it up.',
+        'Wind and currents carry this brown seaweed. Tiny gas-filled floats hold it up.',
       ],
       [
         'bait',
@@ -126,12 +126,12 @@ export const films = [
       [
         'chart',
         'A route offshore',
-        'Look at the depths on your chart. Pick a waypoint by the weed line for mahi.',
+        'For mahi, choose the Floating Weedline waypoint. Here the water is 175 metres deep.',
       ],
       [
         'troll',
         'Surface trolling',
-        'Try a surface lure. Your boat follows the route, towing the lure behind. That’s trolling.',
+        'Try the surface trolling feather. The boat follows your route, towing the lure near the top.',
       ],
     ],
   ],
@@ -312,7 +312,51 @@ export const films = [
       ],
     ],
   ],
-].map(([mode, title, sources, shots]) => ({
+  [
+    'sea',
+    'Across the Atlantic',
+    'CDLMN',
+    [
+      [
+        'marlin',
+        'Atlantic blue marlin',
+        'See that long bill? It’s part of the upper jaw. A pointed fin rises behind the head.',
+      ],
+      [
+        'blueDive',
+        'A daytime dive',
+        'Blue marlin dive deeper by day. Even a blackfin tuna can be a meal for this hunter.',
+      ],
+      [
+        'blueTrack',
+        'Two journeys · route sketches',
+        'Scientists tagged blue marlin near Bermuda. Several swam across the Atlantic towards Africa.',
+      ],
+      [
+        'blueLocal',
+        'Near the Bahamas',
+        'Another marlin stayed around the Bahamas for all 203 days its tag followed it.',
+      ],
+      [
+        'blueSeam',
+        'Florida Straits · in the game',
+        'Look for ripples where currents meet. Choose the heavy marlin trolling rig at Bluewater Seam.',
+      ],
+      [
+        'blueLeap',
+        'A sudden run · slow motion',
+        'A marlin can leap and race away. Stop winding and ease the drag if pressure climbs.',
+      ],
+      [
+        'blueFree',
+        'Back into the blue',
+        'Guide the fish alongside as the pull eases. The crew releases it right away, in the water.',
+      ],
+    ],
+    'marlin',
+  ],
+].map(([mode, title, sources, shots, id]) => ({
+  id,
   mode,
   title,
   sources,

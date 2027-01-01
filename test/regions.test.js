@@ -3,10 +3,10 @@ import { test } from 'node:test'
 import { SPECIES } from '../src/catalog.js'
 import { EXPEDITION_DATA_VERSION, PROFILES, REGIONS } from '../src/regions.js'
 
-function checkWeights(weights, species, closed = false) {
+function checkWeights(weights, species, closed = false, heavyOnly = false) {
   assert.deepEqual(Object.keys(weights).sort(), [...species].sort())
-  for (const weight of Object.values(weights)) {
-    assert.ok(closed ? weight === 0 : weight > 0 && weight <= 1)
+  for (const [id, weight] of Object.entries(weights)) {
+    assert.ok(closed || (heavyOnly && id === 'marlin') ? weight === 0 : weight > 0 && weight <= 1)
   }
 }
 
@@ -28,14 +28,14 @@ test('regions have valid map markers, fishing options and a hard ice closure', (
     for (const gear of region.gear) {
       assert.ok(gear.depth > 0 && gear.strength > 0)
       assert.ok(regionId === 'ice' ? gear.technique === 'jig' : ['troll', 'drift'].includes(gear.technique))
-      checkWeights(gear.weights, region.species)
+      checkWeights(gear.weights, region.species, false, gear.id !== 'marlin-troll')
     }
   }
 })
 
 test('each target has a natural gear and location match with incidental fish possible', () => {
   for (const region of Object.values(REGIONS)) {
-    assert.equal(region.species.length, 3)
+    assert.equal(region.species.length, region === REGIONS.sea ? 4 : 3)
     for (const species of region.species) {
       const gear = region.gear.find((item) => bestMatch(item.weights) === species)
       const spot = region.spots.find((item) => !item.closed && bestMatch(item.weights) === species)

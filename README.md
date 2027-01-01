@@ -39,9 +39,10 @@ Keys can be rebound in Settings. Follow the prompts for re-baiting, snag recover
 Open **Fishing grounds** from the main menu. Each trip lasts six minutes. T ends a trip to review the plan. All destinations are available immediately.
 
 - **Offshore** — Choose stops in order and board the boat. C deploys the line. The skipper follows the route automatically. Try surface trolling near floating cover for mahi-mahi, diving tackle near the drop for wahoo, or drift bait at deeper stops for blackfin tuna. Watch the depth trace and the echoes above it. Up and Down adjust the presentation.
+- **Atlantic blue marlin** — Select this offshore target to equip the heavy rig. Watch the marlin film from the planner and plot a stop at Bluewater Seam. Set the line with C and hook with F on a take. Ease off when the fish jumps or tail-walks. Use − to loosen high drag. Tap Space between runs, pausing to regain stamina. Align the ring when calm, press E to signal the crew and choose **Release with crew**. Your journal records the Bluewater trophy.
 - **On the ice** — Choose a permitted Finnish lake site. Check simulated conditions, supervision and equipment. Press C to drill, then C again to lower. J lifts the jig. Pause between lifts. Adjust depth for perch, pike or zander. All access decisions are fictional. Real ice conditions vary locally and require current local advice and experienced supervision.
-- **Field films** — Replay the three introductions and seven short lessons with captions, transcripts and optional read-aloud where a local voice is available.
-- **Field journal** — Review all 11 species. Releasing fish saves counts, longest catches and locations in the original browser save.
+- **Field films** — Replay the three introductions and eight short lessons with captions, transcripts and optional read-aloud where a local voice is available.
+- **Field journal** — Review all 12 species. Releasing fish saves counts, longest catches and locations in the original browser save.
 
 See [implementation and mechanics](docs/mechanics.md), [regional sources and safety](docs/expeditions.md), [film review and sources](docs/films.md) and [3D scenes](docs/worlds.md).
 

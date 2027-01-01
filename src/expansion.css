@@ -254,3 +254,18 @@
     margin-top: 3px;
   }
 }
+.marlinPlate {
+  width: 100%;
+  aspect-ratio: 3;
+  background: url(/marlin.svg) center/contain no-repeat;
+}
+.trophy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #764906;
+  padding: 8px;
+  background: #ffe5a0;
+  border-radius: 8px;
+}

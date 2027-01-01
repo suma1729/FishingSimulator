@@ -1,7 +1,7 @@
 const { sin, cos, PI, min } = Math
 const TAU = 2 * PI
 
-// Each species uses its own silhouette and markings, in units of one fork length.
+// Each species uses its own silhouette and markings, in units of one model length.
 export function makeFish(
   { T, v, rand, paint, own, group, mesh, mat, ball, beam, cord, batch, black, gold, white },
   world,
@@ -9,6 +9,7 @@ export function makeFish(
 ) {
   const p = group(world)
   const [back, side, belly, fin, h, width] = {
+    marlin: ['#041738', '#0a5988', '#dbe7db', '#0a2e58', 0.067, 0.049],
     mahi: ['#005589', '#19dec1', '#ffdc2f', '#004184', 0.108, 0.069],
     wahoo: ['#0a2857', '#479aca', '#e8fafa', '#193858', 0.061, 0.049],
     blackfin: ['#0e2243', '#457da3', '#d7ecf6', '#263444', 0.124, 0.087],
@@ -18,6 +19,7 @@ export function makeFish(
   }[id]
   const mahi = id === 'mahi',
     tuna = id === 'blackfin',
+    marlin = id === 'marlin',
     wahoo = id === 'wahoo',
     pike = id === 'pike',
     perch = id === 'perch',
@@ -26,6 +28,12 @@ export function makeFish(
     const grad = c.createLinearGradient(0, 0, 0, n)
     grad.addColorStop(0, back)
     grad.addColorStop(0.21, side)
+    if (marlin) {
+      grad.addColorStop(0.42, '#1685ba')
+      grad.addColorStop(0.52, '#93d3dc')
+      grad.addColorStop(0.56, '#eef5e5')
+      grad.addColorStop(0.61, '#abbec3')
+    }
     grad.addColorStop(0.65, belly)
     grad.addColorStop(1, mahi ? '#fff690' : '#f1f5ea')
     c.fillStyle = grad
@@ -53,6 +61,17 @@ export function makeFish(
         c.ellipse(rand() * w, rand() * 157 + 14, (mahi ? 2 : 6) + 5 * rand(), 3 + rand() * 5, 0, 0, TAU)
         c.fill()
       }
+    if (marlin) {
+      for (let j = 0; j < 15; j++) {
+        const x = 184 + j * 34
+        for (let i = 0; i < 9; i++) {
+          c.fillStyle = i < 6 ? '#5cdaffbf' : '#1986de54'
+          c.beginPath()
+          c.ellipse(x - i + 2 * rand(), 31 + i * 15 + rand() * 5, 4 + rand() * 2, 5 + rand() * 3, 0, 0, TAU)
+          c.fill()
+        }
+      }
+    }
     if (tuna) {
       c.fillStyle = '#ddab4c'
       c.fillRect(0, 108, w, 15)
@@ -67,11 +86,13 @@ export function makeFish(
     c.fillStyle = '#f9ffd98a'
     c.fillRect(90, 116, w, 2)
   })
-  const profile = mahi
-    ? [0.25, 0.95, 1, 0.95, 0.87, 0.77, 0.62, 0.48, 0.34, 0.19, 0.09]
-    : pike
-      ? [0.24, 0.39, 0.61, 0.92, 1, 0.95, 0.92, 0.89, 0.73, 0.41, 0.26]
-      : [0.06, 0.53, 0.85, 0.98, 0.99, 0.9, 0.72, 0.47, 0.3, 0.16, 0.12]
+  const profile = marlin
+    ? [0.08, 0.47, 0.85, 0.98, 1, 0.92, 0.78, 0.56, 0.35, 0.19, 0.085]
+    : mahi
+      ? [0.25, 0.95, 1, 0.95, 0.87, 0.77, 0.62, 0.48, 0.34, 0.19, 0.09]
+      : pike
+        ? [0.24, 0.39, 0.61, 0.92, 1, 0.95, 0.92, 0.89, 0.73, 0.41, 0.26]
+        : [0.06, 0.53, 0.85, 0.98, 0.99, 0.9, 0.72, 0.47, 0.3, 0.16, 0.12]
   const radius = (u) => {
     const i = min(9, Math.floor(u * 10))
     return profile[i] + (profile[i + 1] - profile[i]) * (10 * u - i)
@@ -85,7 +106,9 @@ export function makeFish(
         u = i / 60,
         a = (TAU * j) / 32,
         r = radius(u)
-      vertices.push(-0.5 + 0.87 * u, h * r * cos(a), width * r * sin(a))
+      const x = marlin ? -0.303 + 0.67 * u : -0.5 + 0.87 * u
+      const center = marlin ? 0.005 * sin(PI * u) - 0.007 * (1 - u) ** 5 : 0
+      vertices.push(x, center + h * r * cos(a), width * r * sin(a))
       uv.push(u, (1 + cos(a)) * 0.5)
       if (i * j) indices.push(k - 34, k - 33, k, k - 34, k, k - 1)
     }
@@ -97,7 +120,7 @@ export function makeFish(
   mesh(p, g, mat(0xffffff, { map: skin, specular: 0x708d96, shininess: 28, side: T.DoubleSide }))
   const finMat = mat(fin, { side: T.DoubleSide }),
     dorsal = mat(perch ? 0x646541 : fin, { side: T.DoubleSide })
-  const rays = mat(0xcedac1)
+  const rays = mat(marlin ? 0x346490 : 0xcedac1)
   function fan(points, m = finMat, z = 0) {
     const shape = new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)))
     mesh(p, new T.ShapeGeometry(shape), m, 0, 0, z)
@@ -107,106 +130,207 @@ export function makeFish(
       beam(p, rays, a, b, 0.0012, 0.0004, 5)
     }
   }
-  const tail = sea ? 0.17 : 0.108
-  for (const sign of [-1, 1]) {
-    fan(
-      [
-        [0.33, 0],
-        [0.4, sign * tail * 0.48],
-        [0.5, sign * tail],
-        [0.477, sign * tail * 0.52],
-        [0.421, sign * tail * (sea ? 0.12 : 0.29)],
-        [0.422, 0],
-      ],
-      mahi ? mat(0xf1ba32, { side: T.DoubleSide }) : finMat,
-    )
-    const z = sign * width * 0.85
-    fan(
-      [
-        [-0.274, -0.01],
-        [-0.17, -0.017],
-        [tuna ? 0.036 : -0.097, -0.086],
-        [-0.183, -0.074],
-      ],
-      dorsal,
-      z,
-    )
-    const x = pike || wahoo ? -0.358 : -0.4,
-      r = pike || wahoo ? 0.013 : 0.021,
-      ez = sign * width * radius((x + 0.5) / 0.87)
-    ball(p, gold, x, 0.013, ez, r * 1.38, r * 1.38, r * 0.74)
-    ball(p, black, x, 0.013, ez + sign * r * 0.52, r, r, r * 0.49)
-    ball(p, white, x - 0.004, 0.018, ez + sign * r, 0.004)
-    cord(p, black, [v(-0.499, -0.004, 0), v(-0.466, -0.011, ez * 0.48), v(x, -0.022, ez * 0.92)], 0.0026)
-    cord(
-      p,
-      dorsal,
-      [v(-0.311, h * 0.45, sign * width * 0.72), v(-0.283, 0, z), v(-0.325, -0.62 * h, sign * width * 0.55)],
-      0.003,
-    )
-  }
-  if (mahi)
-    fan(
-      [
-        [-0.43, 0.07],
-        [-0.427, 0.153],
-        [-0.31, 0.17],
-        [0.275, 0.076],
-        [0.363, 0.022],
-        [0.25, 0.015],
-        [0, 0.053],
-      ],
-      dorsal,
-    )
-  else {
-    if (!pike) {
-      const x = wahoo ? -0.17 : -0.255
-      const pts = [
-        [x, 0.7 * h],
-        [x + 0.035, 1.58 * h],
-      ]
-      for (let j = 1; j <= 9; j++)
-        pts.push(
-          [x + 0.035 + j * 0.023, h * (1.55 - j * 0.056)],
-          [x + 0.045 + j * 0.023, h * (1.43 - j * 0.056)],
-        )
-      fan(pts, dorsal)
-    }
-    const x = pike ? 0.13 : sea ? 0.02 : 0.005
-    fan(
-      [
-        [x, 0.44 * h],
-        [x + 0.029, 1.24 * h],
-        [x + 0.095, 1.18 * h],
-        [x + 0.163, 0.43 * h],
-      ],
-      dorsal,
-    )
-  }
-  fan([
-    [0.083, -0.44 * h],
-    [0.146, -1.16 * h],
-    [0.231, -0.64 * h],
-    [0.348, -0.012],
-  ])
-  if (tuna || wahoo)
-    for (let j = 0; j < 7; j++)
-      for (const sign of [-1, 1]) {
-        const x = 0.148 + j * 0.031,
-          y = sign * radius((x + 0.5) / 0.87) * h
-        fan([
-          [x, y * 0.78],
-          [x + 0.016, y + sign * 0.012],
-          [x + 0.03, y * 0.74],
-        ])
-      }
-  if (!sea)
+  if (marlin) {
+    // Curved edge of the first dorsal and slim trailing base, with flexible
+    // pectorals swept away from the flanks rather than lying flat on the skin.
+    const blue = mat(0x19588f),
+      bill = mat(0x133758, { specular: 0x4490c7 })
+    const silver = mat(0xadc2c0),
+      rim = mat(0x409bd4)
     fan([
-      [-0.215, -0.67 * h],
-      [-0.19, -1.18 * h],
-      [-0.092, -1.32 * h],
-      [-0.136, -0.75 * h],
+      [-0.17, 0.052],
+      [-0.144, 0.101],
+      [-0.114, 0.134],
+      [-0.094, 0.151],
+      [-0.093, 0.125],
+      [-0.08, 0.111],
+      [-0.055, 0.097],
+      [-0.01, 0.087],
+      [0.08, 0.073],
+      [0.161, 0.052],
+      [0.231, 0.031],
+      [0.212, 0.015],
+      [-0.14, 0.026],
     ])
+    fan([
+      [0.202, 0.024],
+      [0.227, 0.044],
+      [0.259, 0.052],
+      [0.245, 0.04],
+      [0.241, 0.015],
+    ])
+    fan([
+      [0.198, -0.013],
+      [0.211, -0.034],
+      [0.259, -0.047],
+      [0.24, -0.028],
+      [0.239, -0.009],
+    ])
+    fan([
+      [0.094, -0.032],
+      [0.139, -0.062],
+      [0.187, -0.072],
+      [0.163, -0.053],
+      [0.155, -0.019],
+    ])
+    beam(p, bill, v(-0.264, 0.003, 0), v(-0.5, 0.018, 0), 0.0105, 0.0009)
+    beam(p, silver, v(-0.232, -0.014, 0), v(-0.32, -0.008, 0), 0.009, 0.0014)
+    for (const sign of [-1, 1]) {
+      const tail = [
+        [0.34, 0],
+        [0.383, 0.026],
+        [0.414, 0.066],
+        [0.463, 0.121],
+        [0.5, 0.146],
+        [0.446, 0.068],
+        [0.422, 0.025],
+        [0.419, 0],
+      ]
+      fan(tail.map(([x, y]) => [x, sign * y]))
+      for (const k of [-1, 1])
+        beam(p, blue, v(0.29, k * 0.004, sign * 0.007), v(0.39, k * 0.003, sign * 0.004), 0.0025, 0.001)
+      const wing = new T.Shape()
+      wing.moveTo(-0.159, 0.002)
+      wing.bezierCurveTo(-0.087, -0.018, -0.073, -0.074, 0.065, -0.127)
+      wing.bezierCurveTo(-0.052, -0.121, -0.153, -0.041, -0.159, 0.002)
+      const plane = mesh(p, new T.ShapeGeometry(wing), finMat, 0, 0, sign * 0.037)
+      plane.rotation.x = -sign * 0.81
+      cord(
+        p,
+        rim,
+        [v(-0.148, -0.006, 0.039 * sign), v(-0.068, -0.046, 0.086 * sign), v(0.06, -0.087, 0.127 * sign)],
+        0.0012,
+      )
+      beam(p, dorsal, v(-0.134, -0.052, 0.011 * sign), v(-0.033, -0.092, 0.028 * sign), 0.006, 0.0005)
+      const z = sign * 0.025
+      ball(p, black, -0.229, 0.008, z, 0.016, 0.014, 0.006)
+      ball(p, gold, -0.229, 0.008, sign * 0.03, 0.011)
+      ball(p, black, -0.23, 0.008, sign * 0.034, 0.009)
+      ball(p, white, -0.233, 0.012, sign * 0.042, 0.0031)
+      cord(
+        p,
+        black,
+        [v(-0.312, -0.006, 0), v(-0.271, -0.007, sign * 0.012), v(-0.214, -0.009, sign * 0.031)],
+        0.0016,
+      )
+      cord(
+        p,
+        dorsal,
+        [
+          v(-0.209, 0.033, 0.019 * sign),
+          v(-0.171, 0.018, 0.039 * sign),
+          v(-0.167, -0.009, 0.042 * sign),
+          v(-0.19, -0.038, 0.023 * sign),
+        ],
+        0.0024,
+      )
+    }
+  } else {
+    const tail = sea ? 0.17 : 0.108
+    for (const sign of [-1, 1]) {
+      fan(
+        [
+          [0.33, 0],
+          [0.4, sign * tail * 0.48],
+          [0.5, sign * tail],
+          [0.477, sign * tail * 0.52],
+          [0.421, sign * tail * (sea ? 0.12 : 0.29)],
+          [0.422, 0],
+        ],
+        mahi ? mat(0xf1ba32, { side: T.DoubleSide }) : finMat,
+      )
+      const z = sign * width * 0.85
+      fan(
+        [
+          [-0.274, -0.01],
+          [-0.17, -0.017],
+          [tuna ? 0.036 : -0.097, -0.086],
+          [-0.183, -0.074],
+        ],
+        dorsal,
+        z,
+      )
+      const x = pike || wahoo ? -0.358 : -0.4,
+        r = pike || wahoo ? 0.013 : 0.021,
+        ez = sign * width * radius((x + 0.5) / 0.87)
+      ball(p, gold, x, 0.013, ez, r * 1.38, r * 1.38, r * 0.74)
+      ball(p, black, x, 0.013, ez + sign * r * 0.52, r, r, r * 0.49)
+      ball(p, white, x - 0.004, 0.018, ez + sign * r, 0.004)
+      cord(p, black, [v(-0.499, -0.004, 0), v(-0.466, -0.011, ez * 0.48), v(x, -0.022, ez * 0.92)], 0.0026)
+      cord(
+        p,
+        dorsal,
+        [
+          v(-0.311, h * 0.45, sign * width * 0.72),
+          v(-0.283, 0, z),
+          v(-0.325, -0.62 * h, sign * width * 0.55),
+        ],
+        0.003,
+      )
+    }
+    if (mahi)
+      fan(
+        [
+          [-0.43, 0.07],
+          [-0.427, 0.153],
+          [-0.31, 0.17],
+          [0.275, 0.076],
+          [0.363, 0.022],
+          [0.25, 0.015],
+          [0, 0.053],
+        ],
+        dorsal,
+      )
+    else {
+      if (!pike) {
+        const x = wahoo ? -0.17 : -0.255
+        const pts = [
+          [x, 0.7 * h],
+          [x + 0.035, 1.58 * h],
+        ]
+        for (let j = 1; j <= 9; j++)
+          pts.push(
+            [x + 0.035 + j * 0.023, h * (1.55 - j * 0.056)],
+            [x + 0.045 + j * 0.023, h * (1.43 - j * 0.056)],
+          )
+        fan(pts, dorsal)
+      }
+      const x = pike ? 0.13 : sea ? 0.02 : 0.005
+      fan(
+        [
+          [x, 0.44 * h],
+          [x + 0.029, 1.24 * h],
+          [x + 0.095, 1.18 * h],
+          [x + 0.163, 0.43 * h],
+        ],
+        dorsal,
+      )
+    }
+    fan([
+      [0.083, -0.44 * h],
+      [0.146, -1.16 * h],
+      [0.231, -0.64 * h],
+      [0.348, -0.012],
+    ])
+    if (tuna || wahoo)
+      for (let j = 0; j < 7; j++)
+        for (const sign of [-1, 1]) {
+          const x = 0.148 + j * 0.031,
+            y = sign * radius((x + 0.5) / 0.87) * h
+          fan([
+            [x, y * 0.78],
+            [x + 0.016, y + sign * 0.012],
+            [x + 0.03, y * 0.74],
+          ])
+        }
+    if (!sea)
+      fan([
+        [-0.215, -0.67 * h],
+        [-0.19, -1.18 * h],
+        [-0.092, -1.32 * h],
+        [-0.136, -0.75 * h],
+      ])
+  }
   batch(p)
   // Deform all materials together so the tail and finlets follow the body.
   const clock = { value: 0 },
@@ -228,9 +352,9 @@ export function makeFish(
         )
     }
   }
-  p.userData.tick = (t, a) => {
-    clock.value = t * 10
-    strength.value = a * 0.16
+  p.userData.tick = (t, a, tailwalk) => {
+    clock.value = t * (tailwalk ? 19 : 10)
+    strength.value = a * (tailwalk ? 0.27 : 0.16)
   }
   return p
 }
@@ -314,7 +438,31 @@ export function tackle(
   )
   line.frustumCulled = false
   const lure = group(root)
-  if (lureId === 'drift-bait') {
+  if (lureId === 'marlin-troll') {
+    const violet = mat(0x681b92),
+      aqua = mat(0x35dbe5)
+    beam(lure, aqua, v(), v(0, -0.076, 0), 0.018, 0.027)
+    beam(lure, steel, v(), v(0, -0.013, 0), 0.021)
+    for (const sign of [-1, 1]) {
+      ball(lure, gold, 0, -0.042, 0.022 * sign, 0.011)
+      ball(lure, black, 0, -0.042, 0.027 * sign, 0.007)
+    }
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * TAU
+      cord(
+        lure,
+        i % 3 ? violet : aqua,
+        [
+          v(0.022 * cos(a), -0.065, 0.022 * sin(a)),
+          v(0.04 * cos(a), -0.14, 0.03 * sin(a)),
+          v(0.026 * cos(a), -0.288 + 0.018 * sin(a * 3), 0.038 * sin(a)),
+        ],
+        0.0037,
+        8,
+      )
+    }
+    batch(lure)
+  } else if (lureId === 'drift-bait') {
     ball(lure, black, 0, 0, 0, 0.018, 0.031, 0.018)
     ball(lure, steel, 0, -0.116, 0, 0.023, 0.081, 0.013)
     ball(lure, black, -0.01, -0.072, 0.009, 0.006)

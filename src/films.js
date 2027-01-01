@@ -105,7 +105,7 @@ export function showFilms(root, mode, onClose, prefs = {}) {
  ${Object.entries(chapters)
    .map(
      ([m, title]) =>
-       `<h3>${title}</h3><div>${films.map((f, i) => (m !== f.mode ? '' : button(i, `<canvas width="400" height="187" aria-hidden="true"></canvas><span>${f.title}<small>${i === films.findIndex((k) => k.mode === m) ? 'Introduction' : 'Short film'} &nbsp; · &nbsp; ${clock(f.duration)}</small></span>`))).join('')}</div>`,
+       `<h3>${title}</h3><div class="film-${m}">${films.map((f, i) => (m !== f.mode ? '' : button(i, `<canvas width="400" height="187" aria-hidden="true"></canvas><span>${f.title}<small>${i === films.findIndex((k) => k.mode === m) ? 'Introduction' : 'Short film'} &nbsp; · &nbsp; ${clock(f.duration)}</small></span>`))).join('')}</div>`,
    )
    .join('')}`
     const thumbnails = [
@@ -119,10 +119,12 @@ export function showFilms(root, mode, onClose, prefs = {}) {
       'snow',
       'jig',
       'closed',
+      'marlin',
     ]
-    container
-      .querySelectorAll('canvas')
-      .forEach((el, i) => illustrate(el, thumbnails[i], films[i].mode, 5))
+    container.querySelectorAll('canvas').forEach((el) => {
+      const i = Number(el.parentElement.dataset.film)
+      illustrate(el, thumbnails[i], films[i].mode, 5)
+    })
     icons()
     if (previous >= 0) {
       control(previous).focus()
@@ -187,7 +189,16 @@ export function showFilms(root, mode, onClose, prefs = {}) {
         id,
         film.mode,
         reduced
-          ? ({ bite: 7, land: 7.9, auger: 7, echo: 5.2 }[id] ?? 5)
+          ? ({
+              bite: 7,
+              land: 7.9,
+              auger: 7,
+              echo: 5.2,
+              blueLeap: 4,
+              blueTrack: 7.7,
+              blueLocal: 7.7,
+              blueFree: 3.2,
+            }[id] ?? 5)
           : elapsed - shotLength * cue,
       )
       lastDraw = elapsed
@@ -310,5 +321,5 @@ export function showFilms(root, mode, onClose, prefs = {}) {
   )
   speech?.addEventListener('voiceschanged', voices, { signal })
   if (library) browse()
-  else watch(films.find((f) => f.mode === mode))
+  else watch(films.find((f) => f.mode === mode || f.id === mode))
 }

@@ -3,13 +3,17 @@ import { harbor, readyToTravel } from './expedition.js'
 import { btn, fish, icon } from './ui.js'
 
 export const artwork = (id) =>
-  ['mahi', 'wahoo', 'blackfin'].includes(id) ? `<div class="oceanFish ${id}"></div>` : fish(id)
+  id === 'marlin'
+    ? '<div class="marlinPlate" role="img" aria-label="Atlantic blue marlin"></div>'
+    : ['mahi', 'wahoo', 'blackfin'].includes(id)
+      ? `<div class="oceanFish ${id}"></div>`
+      : fish(id)
 export function newPlan(mode) {
   const region = REGIONS[mode]
   return { mode, target: region.species[0], gear: region.gear[0].id, route: [], focus: 0 }
 }
 export function destinations() {
-  return `<small>Choose your water</small><h2>Fishing grounds</h2><div class="destinations">${['shore', 'sea', 'ice'].map((mode, i) => `<button class="destination" data-action="choose:${mode}"><div class="landscape ${mode}"></div><div><small>${['Northern Europe', 'Florida Keys · Summer', 'Finland · Winter'][i]}</small><h3>${['From the bank', 'Offshore', 'On the ice'][i]}</h3><p>${['Read the water, cast and land eight freshwater species.', 'Chart a course, follow the current and fight big fish.', 'Check access, drill a hole and jig beneath the ice.'][i]}</p><strong class="row">${['Choose a mission', 'Plot a route', 'Visit the lake'][i]} ${icon('arrow-right')}</strong></div></button>`).join('')}</div>`
+  return `<small>Choose your water</small><h2>Fishing grounds</h2><div class="destinations">${['shore', 'sea', 'ice'].map((mode, i) => `<button class="destination" data-action="choose:${mode}"><div class="landscape ${mode}"></div><div><small>${['Northern Europe', 'Florida Keys · Summer', 'Finland · Winter'][i]}</small><h3>${['From the bank', 'Offshore', 'On the ice'][i]}</h3><p>${['Read the water, cast and land eight freshwater species.', 'Troll the Florida Straits for Atlantic blue marlin and other big fish.', 'Check access, drill a hole and jig beneath the ice.'][i]}</p><strong class="row">${['Choose a mission', 'Plot a route', 'Visit the lake'][i]} ${icon('arrow-right')}</strong></div></button>`).join('')}</div>`
 }
 export function chartMarkup(mode, route, position = null) {
   const ice = mode === 'ice',
@@ -32,7 +36,7 @@ export function planning(plan) {
   const choose = (k, options, val) =>
     `<select data-plan="${k}">${options.map((o) => `<option value="${o.id}" ${val === o.id ? 'selected' : ''}>${o.name}</option>`).join('')}</select>`
   const list = plan.route.map((i) => r.spots[i].name).join(' → ')
-  return `<div class="row bar"><div><small>${r.season} · 6 minutes · Release only</small><h2>${r.name}</h2></div><div class="row">${btn('study', 'Target guide', 'book-open')}${btn('intro', 'Watch film', 'play')}</div></div>
+  return `<div class="row bar"><div><small>${r.season} · 6 minutes · Release only</small><h2>${r.name}</h2></div><div class="row">${btn('study', 'Target guide', 'book-open')}${plan.target === 'marlin' ? btn('marlinFilm', 'Watch the marlin film', 'play') : btn('intro', 'Watch film', 'play')}</div></div>
  <div class="split planner"><div class="panel"><h3>${ice ? 'Choose a fishing area' : 'Plot your course'}</h3>
  <p>${ice ? 'Fictional access only. Conditions vary across natural ice. No single hole or game check proves it safe. Follow local authorities and go with an experienced adult.' : 'Select stops in order. The skipper follows the route and circles or drifts at each stop. Select a stop again to remove it.'}</p>
  <div class="expMap">${chartMarkup(plan.mode, plan.route)}${r.spots.map((s, i) => `<button style="left:${s.x}%;top:${s.y}%" data-action="waypoint:${i}" aria-pressed="${plan.route.includes(i)}" class="${plan.route.includes(i) ? 'primary' : ''}">${s.closed ? 'Closed · ' : plan.route.includes(i) ? (ice ? '✓ ' : plan.route.indexOf(i) + 1 + ' · ') : ''}${s.name}<span>${s.depth} m</span></button>`).join('')}</div>
@@ -43,6 +47,7 @@ export function planning(plan) {
    plan.target,
  )}</label><label>Tackle${choose('gear', r.gear, plan.gear)}</label></div>
  <p>${gear.description}</p>
+ ${plan.target === 'marlin' ? `<small>Trophy challenge · Release alongside</small><p>${plan.gear !== 'marlin-troll' ? 'Select the heavy marlin trolling rig before boarding.' : 'Try Bluewater Seam. Rest during long runs and recover line between jumps.'}</p>` : ''}
  ${
    ice
      ? `<small>Access point · Check before leaving</small>${[
@@ -78,9 +83,13 @@ export function logbook(records, id) {
    )
    .join('')}</div>
  <article class="paper"><small>${p.scientificName}</small><h3>${p.name}</h3><div style="max-width:380px;margin:auto">${artwork(id)}</div>
+ ${rec && id === 'marlin' ? `<strong class="trophy">${icon('trophy')} Bluewater trophy</strong>` : ''}
  <div class="entry">${rec ? `${rec.count} released · Longest ${rec.length} cm · ${rec.weight.toFixed(2)} kg<br>${rec.place}` : 'Undiscovered · Release this fish to record a best'}</div>
  <small>Simulated catch range · ${p.min}–${p.max} cm</small>
- ${['range', 'season', 'habitat', 'diet', 'behavior', 'technique', 'handling'].map((k) => `<p><b>${k[0].toUpperCase() + k.slice(1)}</b>　${p[k]}</p>`).join('')}
+ ${['identification', 'range', 'season', 'habitat', 'diet', 'behavior', 'technique', 'handling']
+   .filter((k) => p[k])
+   .map((k) => `<p><b>${k[0].toUpperCase() + k.slice(1)}</b>　${p[k]}</p>`)
+   .join('')}
  <small>Sources</small>${links(p)}</article></section>`
 }
 export function recordRelease(s, prefs) {

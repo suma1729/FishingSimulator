@@ -226,7 +226,11 @@ export function createWorld(T, renderer, scene, camera, initial, prefs) {
     if (s.fish && (close || phase === 'fight' || (ice && phase === 'bite'))) {
       fish = models[s.fish.id] ??= makeFish(api, world, s.fish.id)
       fish.visible = true
-      fish.userData.tick(t, landed ? 0.22 : release ? 1.15 : 0.66 + 0.25 * (s.tension || 0))
+      fish.userData.tick(
+        t,
+        landed ? 0.22 : release ? 1.15 : 0.66 + 0.25 * (s.tension || 0),
+        phase === 'fight' && !!s.tailwalk,
+      )
     }
     if (submerged) {
       camera.position.set(0, 0, 0)
@@ -429,19 +433,47 @@ function offshore(
         z = -((travel + i * 2.5) % 31) - 2
       p.position.set(x, 0.12 * sin((0.6 * x + 0.8 * (z + travel)) * 0.91 + t * 1.58), z)
     })
-    const d = fish ? min(15, 3.4 + s.dist * 0.26) : max(4, s.dist || 6)
+    const marlin = fish && s.fish.id === 'marlin'
+    const d = marlin
+      ? 7.3 + min(5, s.dist * 0.094)
+      : fish
+        ? min(15, 3.4 + s.dist * 0.26)
+        : max(4, s.dist || 6)
     const target = v(sin(s.bearing || 0) * d * 0.65, 0.01, -d)
+    let sprayX = target.x
     if (fish) {
       const size = s.fish.length * 0.01
-      fish.scale.setScalar(size * min(2.2, 1 + d * 0.085))
-      fish.position.copy(target)
-      fish.position.y = -0.24 + (s.jump || 0) * 1.65
-      fish.rotation.set(0.16 * sin(t * 4), 0.18 * sin(t * 3), -0.2 - 0.45 * (s.jump || 0))
-      target.copy(fish.localToWorld(v(-0.47, 0, 0)))
+      if (marlin) {
+        const leap = clamp(s.jump || 0),
+          seconds = s.runAge || 0
+        const reach = min(1, leap * 2)
+        const pitch = s.tailwalk
+          ? -reach * (1.17 + 0.115 * sin(seconds * 13))
+          : -0.11 - reach * 1.04 * cos(PI * min(1, seconds / 1.4))
+        const lift = s.tailwalk ? 0.445 * abs(sin(pitch)) + 0.041 * sin(seconds * 13) : 0.62 * leap
+        fish.scale.setScalar(size)
+        fish.position.copy(target)
+        // Keep the fish to the open side of the rod. The tail drives a spray
+        // trail while the bill pitches down for re-entry.
+        fish.position.x += d * (0.225 - 0.054 * min(3.6, seconds))
+        fish.position.y = size * (lift - 0.17 * (1 - reach))
+        fish.rotation.set(0.16 * sin(t * 4), 0.15 * sin(t * 3), pitch)
+        target.copy(fish.localToWorld(v(-0.261, -0.008, 0.021)))
+        sprayX = fish.localToWorld(v(s.tailwalk ? 0.437 : 0.35 * reach, 0, 0)).x
+      } else {
+        fish.scale.setScalar(size * min(2.2, 1 + d * 0.085))
+        fish.position.copy(target)
+        fish.position.y = -0.24 + (s.jump || 0) * 1.65
+        fish.rotation.set(0.16 * sin(t * 4), 0.18 * sin(t * 3), -0.2 - 0.45 * (s.jump || 0))
+        target.copy(fish.localToWorld(v(-0.47, 0, 0)))
+        sprayX = target.x
+      }
     }
     ring.visible = mist.visible = !!fish || s.phase === 'bite'
     if (ring.visible) {
-      mist.position.set(target.x, 0.1, -d)
+      mist.position.set(sprayX, 0.1, -d)
+      mist.material.size = marlin ? 0.064 : 0.033
+      mist.scale.setScalar(marlin ? 1.38 : 1)
       const amp = s.jump || 0
       drops.forEach(([a, speed, offset], i) => {
         const k = (t * (1.55 + speed) + offset) % 1
@@ -454,7 +486,7 @@ function offshore(
       })
       spray.attributes.position.needsUpdate = true
     }
-    ring.position.set(target.x, 0.16, -d)
+    ring.position.set(sprayX, 0.16, -d)
     ring.scale.setScalar(0.32 + ((t * 1.7) % 1))
     ring.material.opacity = 1 - ((t * 1.7) % 1)
     return target
@@ -771,6 +803,31 @@ function underwater(
       }
     }
   })
+  // A long-handled release tool reaches down from the boat, clear of the bill.
+  const tool = group(below),
+    hull = group(below)
+  if (!ice) {
+    beam(tool, steel, v(0, 0.028, 0), v(0, 1.52, 0), 0.012, 0.02)
+    beam(tool, orange, v(0, 0.07, 0), v(0, 0.139, 0), 0.019)
+    beam(tool, black, v(0, 0.81, 0), v(0, 1.47, 0), 0.026)
+    cord(tool, steel, [v(0, 0.055, 0), v(0, 0, 0), v(-0.026, -0.019, 0), v(-0.042, 0.009, 0)], 0.008)
+    // The wrist and glove stay behind the grip and away from the animal.
+    const wetsuit = mat(0x356476),
+      glove = mat(0x172b3b),
+      grip = mat(0x52667a)
+    beam(tool, wetsuit, v(0.062, 1.04, -0.05), v(0.105, 1.79, -0.08), 0.068, 0.112)
+    beam(tool, orange, v(0.062, 1.084, -0.05), v(0.062, 1.12, -0.05), 0.074)
+    beam(tool, glove, v(0.056, 0.968, -0.037), v(0.062, 1.068, -0.05), 0.078, 0.075)
+    ball(tool, glove, 0.032, 0.941, -0.012, 0.086, 0.102, 0.069)
+    for (let i = 0; i < 4; i++) ball(tool, grip, 0.006, 0.872 + 0.033 * i, 0.042, 0.062, 0.021, 0.029)
+    ball(tool, glove, -0.038, 0.976, 0.049, 0.028, 0.056, 0.029).rotation.z = 0.76
+    batch(tool)
+    const navy = mat(0x083041)
+    box(hull, navy, 0.76, 0.039, -0.24, 1.67, 0.34, 0.48)
+    box(hull, mat(0x165565), 0.73, -0.032, 0.002, 1.56, 0.022, 0.012)
+    beam(hull, navy, v(-0.074, -0.132, 0), v(1.59, -0.132, 0), 0.018)
+    batch(hull)
+  }
   const line = add(
     below,
     new T.Line(
@@ -782,8 +839,11 @@ function underwater(
     const t = s.time,
       release = s.phase === 'release',
       landed = s.phase === 'landed'
+    const marlin = s.fish?.id === 'marlin'
     const length = (s.fish?.length || 38) * 0.01
-    const z = close ? length * max(1.47, 2.4 / camera.aspect) : max(0.91, length * 1.72)
+    const z = close
+      ? length * (marlin ? max(0.88, 1.67 / camera.aspect) : max(1.47, 2.4 / camera.aspect))
+      : max(0.91, length * 1.72)
     const h = Math.tan((camera.fov * PI) / 360) * z
     const arc = clamp((t - (s.jigTime ?? -2)) / 0.9)
     const lift = !fish && ice ? min(0.24, s.goal * 0.52 || 0.18) * sin(arc * PI) ** 1.5 : 0
@@ -818,9 +878,21 @@ function underwater(
         0.018 * sin(3 * t) - away * length * 0.25,
         -z - away * length * 1.45,
       )
-      target = fish.localToWorld(v(-0.5, 0, 0.005))
+      target = fish.localToWorld(marlin ? v(-0.26, -0.006, 0.019) : v(-0.5, 0, 0.005))
     }
-    line.visible = !(release || landed)
+    hull.visible = marlin
+    hull.scale.setScalar(length)
+    hull.position.set(0, depth, -z)
+    tool.visible = marlin && (landed || (release && s.age < 0.56))
+    if (tool.visible) {
+      const rise = release ? clamp(s.age / 0.56) : 0
+      const gripScale = length / 2.84
+      tool.scale.setScalar(gripScale)
+      tool.position.set(-length * 0.26 + 0.29 * rise, 0.013 + length * 0.71 * rise, -z + length * 0.035)
+      if (landed) tool.position.copy(target).add(v(0.011, 0.013, 0.046))
+      tool.rotation.z = -0.49
+    }
+    line.visible = !release && (!landed || marlin)
     const pos = line.geometry.attributes.position
     const bow = fish ? 0.15 * clamp(1 - (s.tension || 0) * 4) : 0.009
     for (let i = 0; i < 16; i++) {

@@ -7,6 +7,7 @@ export function readyToTravel(plan) {
   return Boolean(
     r &&
     r.species.includes(plan.target) &&
+    (plan.target !== 'marlin' || plan.gear === 'marlin-troll') &&
     r.gear.some((g) => g.id === plan.gear) &&
     plan.route.length &&
     plan.route.every((i) => r.spots[i] && !r.spots[i].closed) &&
@@ -38,19 +39,20 @@ export class Expedition extends Session {
     this.gear = this.map.gear.find((g) => g.id === plan.gear)
     this.lure = this.gear.id
     this.technique = this.gear.technique
+    const heavy = this.lure === 'marlin-troll'
     this.rig = 'spin'
     this.e = {
-      rod: { flex: this.ice ? 0.76 : 0.52 },
-      line: { stretch: 0.035 },
+      rod: { flex: heavy ? 0.37 : this.ice ? 0.76 : 0.52 },
+      line: { stretch: heavy ? 0.022 : 0.035 },
       leader: { wire: true },
       reel: {
-        capacityM: this.ice ? 50 : 325,
-        retrieveMps: this.ice ? 0.72 : 1.16,
+        capacityM: heavy ? 550 : this.ice ? 50 : 325,
+        retrieveMps: heavy ? 1.32 : this.ice ? 0.72 : 1.16,
         maxDragN: this.gear.strength * 0.64,
       },
       lineStrengthN: this.gear.strength,
       spot: this.site,
-      rig: { name: this.ice ? 'Ice rod' : 'Offshore rod' },
+      rig: { name: heavy ? '80 lb class' : this.ice ? 'Ice rod' : 'Offshore rod' },
       bait: this.gear,
     }
     this.drag = 50
@@ -153,9 +155,11 @@ export class Expedition extends Session {
   }
   preferred(id) {
     if (this.ice) return this.bottom * { pike: 0.56, zander: 0.92, perch: 0.8 }[id]
-    return { mahi: 1.5, wahoo: 9, blackfin: 23 }[id]
+    return { mahi: 1.5, wahoo: 9, blackfin: 23, marlin: 1.5 }[id]
   }
   score(id) {
+    // The crew only deploys the billfish spread in deep water with suitable gear.
+    if (id === 'marlin' && this.bottom < 90) return 0
     const difference = Math.abs(this.depth - this.preferred(id))
     const match = Math.exp(-difference / (this.ice ? 1.05 : id === 'mahi' ? 3 : 8))
     const technique = this.ice
@@ -197,14 +201,14 @@ export class Expedition extends Session {
     const id = this.map.species.find((id, i) => (pick -= weights[i]) <= 0),
       p = PROFILES[id]
     const length = Math.round(p.min + this.rand() * (p.max - p.min))
-    const factor = { perch: 13, pike: 7, zander: 9, mahi: 10, wahoo: 6, blackfin: 21 }[id]
+    const factor = { perch: 13, pike: 7, zander: 9, mahi: 10, wahoo: 6, blackfin: 21, marlin: 6.7 }[id]
     this.fish = { id, length, weight: Math.max(0.03, (length ** 3 * factor) / 1e6) }
     this.enter('bite')
     this.event('bite', { id, spot: this.spot, depth: this.depth })
   }
   hook() {
     if (this.phase !== 'bite') return
-    this.dist = Math.max(this.ice ? 3.5 : 12, this.dist)
+    this.dist = Math.max(this.fish.id === 'marlin' ? 32 : this.ice ? 3.5 : 12, this.dist)
     this.bearing = 0
     super.hook()
   }

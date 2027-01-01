@@ -1,3 +1,5 @@
+import { shotLength } from './film-script.js'
+import { marlinScene } from './film-marlin.js'
 // Original ink and gouache style cutaways. Coordinates in a 1200 × 560 view.
 const { sin, cos, PI } = Math
 const paint = {
@@ -12,7 +14,7 @@ export function illustrate(canvas, id, mode, t) {
   c.setTransform(canvas.width / 1200, 0, 0, canvas.height / 560, 0, 0)
   const sea = mode === 'sea',
     ice = mode === 'ice',
-    u = t / 8
+    u = t / shotLength
   let seed = 7834
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   function grad(y, h, ...colors) {
@@ -442,9 +444,9 @@ export function illustrate(canvas, id, mode, t) {
     }
     for (let i = 0; i < 125; i++)
       dot(721 + r() * 100, 45 + r() * 403, 9, 4, '#dcc56ea8', r())
-    label(292, 143, '20 m')
-    label(559, 414, '60 m')
-    label(951, 390, '120 m')
+    label(292, 143, '50 m')
+    label(559, 414, '105 m')
+    label(951, 390, '410 m')
     const points = [
       [109, 379],
       [432, 238],
@@ -466,7 +468,7 @@ export function illustrate(canvas, id, mode, t) {
     )
     path('M28 0L-18 17L-12 0L-18 -17Z', gold, '#143444', 3)
     c.restore()
-    label(879, 117, 'Weed line')
+    label(879, 117, 'Weedline  ·  175 m')
     label(260, 487, 'Illustration only')
   }
   function rig() {
@@ -593,6 +595,26 @@ export function illustrate(canvas, id, mode, t) {
     }
   }
   switch (id) {
+    case 'marlin':
+    case 'blueDive':
+    case 'blueTrack':
+    case 'blueLocal':
+    case 'blueSeam':
+    case 'blueLeap':
+    case 'blueFree':
+      marlinScene(id, t, u, {
+        c,
+        r,
+        grad,
+        box,
+        path,
+        dot,
+        label,
+        place,
+        boat,
+        fish,
+      })
+      break
     case 'snow':
     case 'closed':
     case 'gate':

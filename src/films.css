@@ -155,3 +155,17 @@
     padding: 12px 0;
   }
 }
+
+@media (min-width: 1180px) {
+  .film-library .film-sea {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .film-sea span {
+    font-size: 15px;
+    padding-inline: 12px;
+  }
+  .film-sea span small {
+    font-size: 10px;
+    letter-spacing: 0.11em;
+  }
+}

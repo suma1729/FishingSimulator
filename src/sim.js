@@ -45,6 +45,7 @@ const patterns = {
   zander: [4, 0.28, 1.42, 1.8],
   mahi: [4, 0.28, 1.64, 2.3],
   blackfin: [7, 0.47, 1.8, 1.05],
+  marlin: [11, 0.38, 4.65, 1.65],
   wahoo: [5, 0.24, 2.3, 2.7],
 }
 export class Session {
@@ -157,6 +158,7 @@ export class Session {
   }
   ready(msg) {
     this.resetReel()
+    this.tailwalk = false
     this.running = false
     this.jump = 0
     this.misses = 0
@@ -192,6 +194,10 @@ export class Session {
     this.event('hook')
     this.line = this.dist - 0.2
     this.lastWind = this.time
+    this.stamina = 1
+    this.runAge = 0
+    this.hookedAt = this.time
+    this.maxLine = this.line
     this.energy = 1
     this.slack = this.over = 0
     this.tension = 0.3
@@ -202,6 +208,7 @@ export class Session {
     this.resetReel()
     this.netX = 0
     this.slip = false
+    this.tailwalk = false
     this.running = false
     this.jump = 0
     this.calm = false
@@ -239,6 +246,10 @@ export class Session {
     }
     if (this.canLand) {
       this.splash = null
+      if (this.fish.id === 'marlin') {
+        this.fish.fightSeconds = Math.round(this.time - this.hookedAt)
+        this.fish.maxLine = Math.round(this.maxLine)
+      }
       this.catches.push({ ...this.fish, time: this.time })
       this.event('land', this.fish)
       this.enter('landed')
@@ -444,16 +455,35 @@ export class Session {
     const limit = (this.drag / 100) * 1.35 * Math.min(weak, reel.maxDragN)
     const [period, fraction, power, beat] = patterns[this.fish.id]
     const sea = this.mode === 'sea'
-    const size = clamp(this.fish.length / (sea ? 115 : 70), 0.42, 1.5)
+    const marlin = this.fish.id === 'marlin'
+    const size = clamp(this.fish.length / (marlin ? 275 : sea ? 115 : 70), 0.42, 1.5)
     const cycle = (this.age / (period * (0.86 + 0.17 * size))) % 1
     const burst = this.fish.id === 'wahoo' && this.age < 2.1
     const run = (this.running = this.energy > 0.22 && (burst || cycle < fraction))
     const side = Math.sin(this.age * beat + Math.sin(this.age * 0.78))
     this.jump = run && this.fish.id === 'mahi' ? Math.max(0, Math.sin((cycle / fraction) * Math.PI)) : 0
+    if (marlin) {
+      this.maxLine = Math.max(this.line, this.maxLine)
+      this.runAge = run ? this.runAge + dt : 0
+      // A breach, then a short series of tail beats before submerging.
+      const t = this.runAge
+      this.tailwalk = t > 1.55 && t < 3.6
+      this.jump =
+        t < 1.4
+          ? Math.sin((t * Math.PI) / 1.4)
+          : this.tailwalk
+            ? (0.7 + 0.15 * Math.sin(13 * t)) * Math.min(1, (t - 1.55) * 4, (3.6 - t) * 4)
+            : 0
+      if (run) this.lastWind = this.time
+      const effort = (this.drive * this.speed) / 3
+      this.stamina = clamp(this.stamina + dt * (effort < 0.12 ? 0.095 : -effort * (run ? 0.18 : 0.064)))
+    }
     if (this.drive > 0.15) this.lastWind = this.time
     const coasting = this.time - this.lastWind > 5
     const thrust = coasting ? -0.65 : (run ? power * (0.77 + 0.3 * size) : 0.27) * this.energy
-    const recovery = this.reeling ? reel.retrieveMps * this.speed * 0.45 * this.drive : 0
+    const recovery = this.reeling
+      ? reel.retrieveMps * this.speed * 0.45 * this.drive * (marlin ? 0.42 + 0.58 * this.stamina : 1)
+      : 0
     if (!this.slip) this.line = Math.max(1.35, this.line - recovery * dt)
     this.bearing = clamp(this.bearing + dt * (side * 0.18 + this.rodX * 0.08), -0.8, 0.8)
     const extension = this.dist - this.line + 0.48 * this.rodY - 0.24 * side * this.rodX
@@ -464,7 +494,7 @@ export class Session {
     if (this.slip)
       this.line = Math.min(reel.capacityM, this.line + dt * Math.min(4, (this.tension - limit / weak) * 17))
     this.dist = Math.max(1.6, this.dist + dt * (thrust - this.tension * 2.7 - (run ? 0 : 0.1)))
-    const fatigue = (sea ? 0.057 : 0.116) / (0.68 + 0.32 * size)
+    const fatigue = (marlin ? 0.018 : sea ? 0.057 : 0.116) / (0.68 + 0.32 * size)
     this.energy = clamp(
       this.energy + dt * (this.tension > 0.12 ? -fatigue * (run ? 1.4 : 1) : 0.034),
       0.13,
@@ -472,7 +502,7 @@ export class Session {
     )
     if (this.tension < 0.04 || this.tension > 0.86) this.unsafe += dt
     this.slack = this.tension < 0.055 ? this.slack + dt : Math.max(0, this.slack - dt * 2)
-    this.over = this.tension > 1 ? this.over + dt : 0
+    this.over = this.tension > (marlin ? 0.97 : 1) ? this.over + dt : 0
     this.point = {
       x: Math.sin(this.bearing) * this.dist,
       z: -Math.cos(this.bearing) * this.dist,
@@ -481,7 +511,7 @@ export class Session {
     if (run && !this.splash) this.splashAt(this.point)
     if (
       this.dist < 3 &&
-      this.energy < 0.69 &&
+      this.energy < (marlin ? 0.32 : 0.69) &&
       !run &&
       this.tension > 0.045 &&
       this.tension < 0.88 &&

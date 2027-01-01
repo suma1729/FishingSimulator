@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="name">
+<title id="name">Atlantic blue marlin, Makaira nigricans</title>
+<defs>
+ <linearGradient id="flank" x2="0" y2="1">
+  <stop stop-color="#081c39"/><stop offset=".18" stop-color="#07335a"/>
+  <stop offset=".32" stop-color="#1166a0"/><stop offset=".45" stop-color="#49afd1"/>
+  <stop offset=".52" stop-color="#82c5d6"/><stop offset=".57" stop-color="#d8e6d9"/>
+  <stop offset=".61" stop-color="#b3c4c0"/><stop offset=".75" stop-color="#e0e5d8"/>
+  <stop offset=".87" stop-color="#f8f6e1"/><stop offset="1" stop-color="#849d9f"/>
+ </linearGradient>
+ <linearGradient id="fin" x2=".28" y2=".95">
+  <stop stop-color="#07142d"/><stop offset=".32" stop-color="#11375c"/>
+  <stop offset=".74" stop-color="#205e85"/><stop offset="1" stop-color="#0e2b4d"/>
+ </linearGradient>
+ <linearGradient id="cheek" x2=".27" y2=".96">
+  <stop stop-color="#0b2d49"/><stop offset=".38" stop-color="#267faf"/>
+  <stop offset=".75" stop-color="#b6c8c0"/><stop offset="1" stop-color="#f3e8cb"/>
+ </linearGradient>
+ <linearGradient id="bill" x2="0" y2="1">
+  <stop stop-color="#192e3d"/><stop offset=".54" stop-color="#164366"/>
+  <stop offset=".65" stop-color="#557c91"/><stop offset="1" stop-color="#c1b9a2"/>
+ </linearGradient>
+ <radialGradient id="iris"><stop stop-color="#eaf4da"/><stop offset=".78" stop-color="#b7a669"/><stop offset="1" stop-color="#273642"/></radialGradient>
+ <pattern id="scales" patternUnits="userSpaceOnUse" width="12" height="6">
+  <path fill="none" stroke="#fffce1" stroke-width=".8" opacity=".24" d="M1 0q6 1.5 0 3t0 3M7 3q6 1.5 0 3M7 0q6 1.5 0 3"/>
+ </pattern>
+ <pattern id="rays" patternUnits="userSpaceOnUse" width="5.6" height="5.6" patternTransform="rotate(-27)">
+  <path stroke="#bce3ef" stroke-width=".7" opacity=".42" d="M0 0V6"/>
+ </pattern>
+ <path id="body" d="M251 204Q301 188 343 159C449 110 637 121 773 154Q942 196 1025 196L1041 209Q950 211 827 238C668 271 477 301 343 246Q275 231 251 204Z"/>
+ <path id="dorsal" d="M405 151Q439 73 488 36Q479 73 535 98C590 120 686 123 775 146L819 172Z"/>
+ <path id="tail" d="M995 197C1081 171 1100 102 1173 43Q1113 145 1092 192Q1087 204 1094 218Q1130 295 1166 360C1104 319 1071 234 995 208Z"/>
+ <path id="wing" d="M415 208Q461 217 490 240Q543 280 670 323C591 317 499 279 434 234Q412 222 415 208Z"/>
+ <g id="row" fill="#42ccff">
+  <ellipse rx="4" ry="5"/><ellipse cx="-2" cy="12" rx="5" ry="6"/>
+  <ellipse cx="-3" cy="25" rx="5.4" ry="5.7"/><ellipse cx="-5" cy="37" rx="5" ry="5"/>
+  <ellipse cx="-7" cy="48" rx="4.3" ry="5"/><ellipse cx="-8" cy="58" rx="3.9" ry="4.2"/>
+  <ellipse cx="-8" cy="67" rx="3.2" ry="3.5"/>
+ </g>
+</defs>
+<g stroke="#0c253a" stroke-linejoin="round" stroke-linecap="round">
+ <g fill="url(#fin)" stroke-width="2.6">
+  <use xlink:href="#tail"/><use xlink:href="#dorsal"/>
+  <path d="M831 176Q855 143 894 146Q871 160 884 185Z"/>
+  <path d="M834 232Q853 257 899 265Q872 247 880 225ZM706 256Q754 298 796 289Q754 267 777 240Z"/>
+  <path d="M429 261Q484 306 574 316Q500 293 486 262ZM433 251Q480 311 532 325L469 262Z"/>
+ </g>
+ <g fill="url(#rays)" stroke="none"><use xlink:href="#tail"/><use xlink:href="#dorsal"/></g>
+ <g fill="none" stroke="#67aec9" opacity=".76">
+  <path d="M421 141Q455 68 482 46M432 140Q461 83 481 58M446 134L483 68M459 131L487 74M472 131L495 80M487 129L503 86M501 127L513 90M515 126L524 96"/>
+  <path d="M1039 192Q1092 164 1158 64M1047 193Q1098 161 1136 107M1046 211Q1100 249 1154 342M1064 212Q1095 236 1136 308"/>
+ </g>
+ <use xlink:href="#body" fill="url(#flank)" stroke-width="2.5"/>
+ <use xlink:href="#body" fill="url(#scales)" stroke="none"/>
+ <g stroke="none" opacity=".65">
+  <use xlink:href="#row" transform="translate(446 151) scale(.8 .94)"/><use xlink:href="#row" transform="translate(478 143)"/>
+  <use xlink:href="#row" transform="translate(508 140) scale(.94 1.08)"/><use xlink:href="#row" transform="translate(542 141) scale(1 1.13)"/>
+  <use xlink:href="#row" transform="translate(577 143) scale(.92 1.05)"/><use xlink:href="#row" transform="translate(612 144)"/>
+  <use xlink:href="#row" transform="translate(647 147)"/><use xlink:href="#row" transform="translate(679 149) scale(.99 .96)"/>
+  <use xlink:href="#row" transform="translate(710 153) scale(.94 .89)"/><use xlink:href="#row" transform="translate(742 161) scale(.84 .82)"/>
+  <use xlink:href="#row" transform="translate(772 166) scale(.78 .75)"/><use xlink:href="#row" transform="translate(803 174) scale(.7 .62)"/>
+  <use xlink:href="#row" transform="translate(831 178) scale(.63 .56)"/><use xlink:href="#row" transform="translate(859 183) scale(.6 .49)"/>
+  <use xlink:href="#row" transform="translate(887 190) scale(.58 .34)"/>
+ </g>
+ <path d="M416 201Q469 173 541 190C700 216 851 201 996 203" fill="none" stroke="#c3edf1" opacity=".65" stroke-width="2"/>
+ <path d="M956 200L1046 197L1009 202ZM963 207L1045 208L1009 204Z" fill="#294757" stroke-width=".75"/>
+ <path d="M262 205Q307 182 352 157Q412 163 419 198Q423 238 373 256Q308 240 262 205Z" fill="url(#cheek)" stroke="none"/>
+ <path d="M355 159Q409 161 416 199Q422 231 374 255M357 176Q387 179 404 202Q403 226 371 242" stroke-width="2.3" fill="none"/>
+ <path d="M378 245Q399 235 407 215M392 191Q375 183 361 184M355 226Q367 211 384 209" fill="none" stroke="#daede1" stroke-width="2"/>
+ <path d="M25 181Q169 193 254 192Q297 189 326 171L315 211Q273 220 243 209L25 184Z" fill="url(#bill)" stroke-width="1.8"/>
+ <path d="M39 184L271 205" stroke="#acbec0" fill="none"/>
+ <path d="M231 210Q270 215 303 209Q326 215 361 213Q322 232 295 227Z" fill="#bdcac2" stroke-width="2"/>
+ <path d="M256 213Q316 216 362 211" fill="none" stroke-width="4"/>
+ <ellipse cx="335" cy="194" rx="19" ry="16" fill="#0c273d"/>
+ <circle cx="335" cy="194" r="13.8" fill="url(#iris)"/>
+ <circle cx="334" cy="194" r="9" fill="#061827"/>
+ <circle cx="330" cy="189" r="3.3" fill="white" stroke="none"/>
+ <path d="M314 185Q330 167 357 183" fill="none" stroke="#75bed4" stroke-width="3"/>
+ <ellipse cx="297" cy="199" rx="4" ry="1.4"/>
+ <use xlink:href="#wing" fill="url(#fin)" stroke-width="2"/>
+ <path fill="none" stroke="#67b6da" stroke-width="1.4" d="M421 213Q484 248 611 304M431 215Q508 260 555 278M433 228Q513 277 578 296"/>
+</g></svg>

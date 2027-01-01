@@ -29,7 +29,7 @@ test('Closed sites and incomplete checks prevent departure', () => {
   }
 })
 for (const mode of ['sea', 'ice'])
-  for (const i of [0, 1, 2]) {
+  for (const i of REGIONS[mode].species.keys()) {
     const plan = trip(mode, i)
     test(mode + ' • catch and release ' + plan.target, () => {
       const s = new Expedition(plan, 1)
@@ -102,4 +102,52 @@ test('Ignoring a run eventually loses tension, and missed landings allow recover
   }
   assert.equal(s.catches.length, 0)
   assert.match(s.message, /slipped away/)
+})
+
+test('Blue marlin need the heavy rig and deep water. Bluewater Seam is the best stop', () => {
+  const plan = trip('sea', 3)
+  assert.equal(readyToTravel({ ...plan, gear: 'surface-troll' }), false)
+  const scores = REGIONS.sea.spots.map((_, i) => {
+    const s = new Expedition({ ...plan, route: [i] }, 1)
+    assert.equal(s.score('marlin'), 0)
+    s.depth = s.goal
+    while (!s.dwell) s.step(1 / 60)
+    return s.score('marlin')
+  })
+  assert.ok(scores.every((score) => score > 0))
+  assert.equal(scores.indexOf(Math.max(...scores)), 3)
+  assert.ok(scores[3] > scores[0] * 10)
+})
+test('Marlin leap, tail-walk and take line. Rest restores strength and high drag breaks the line', () => {
+  const hook = (drag) => {
+    const s = new Expedition(trip('sea', 3), 1)
+    s.drag = drag
+    s.load()
+    for (let n = 0; n < 3600 && s.phase === 'retrieve'; n++) s.step(1 / 60)
+    assert.equal(s.fish.id, 'marlin')
+    s.hook()
+    return s
+  }
+  const s = hook(50),
+    start = s.line
+  const advance = (frames) => {
+    for (let i = 0; i < frames; i++) s.step(1 / 60)
+  }
+  advance(42)
+  assert.ok(s.jump > 0.9)
+  advance(90)
+  assert.ok(s.tailwalk)
+  advance(150)
+  assert.ok(s.line > start + 6)
+  for (let i = 0; i < 8; i++) {
+    s.tap()
+    advance(24)
+  }
+  const tired = s.stamina
+  assert.ok(tired < 0.9)
+  advance(100)
+  assert.ok(s.stamina > tired)
+  const tight = hook(100)
+  for (let i = 0; i < 120; i++) tight.step(1 / 60)
+  assert.match(tight.message, /Line broke/)
 })

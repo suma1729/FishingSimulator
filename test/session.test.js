@@ -72,7 +72,10 @@ test('incidental catches and missed hooks preserve mission', () => {
   run(s, 1.7)
   assert.equal(s.phase, 'retrieve')
   assert.equal(s.events.at(-1).type, 'miss')
-  s.enter('fight')
+  assert.equal(s.fish, null)
+  s.fish = { id: 'perch', weight: 1, length: 36 }
+  s.enter('bite')
+  s.hook()
   s.dist = 2
   s.tension = 0.4
   s.energy = 0.4

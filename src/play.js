@@ -252,58 +252,63 @@ export async function play(root, s, prefs, sound, exit) {
     const phase = s.phase,
       ready = aiming(),
       fight = phase === 'fight',
+      marlin = s.fish?.id === 'marlin',
       caught = phase === 'landed',
       pr = s.practice
     const sig = [s.paused, phase, help, s.empty, pr, s.attempt, s.speed, s.spot, s.drill === 1].join()
     if (sig !== signature) {
       signature = sig
       const hint =
-        phase === 'landing'
-          ? 'Move the gold ring onto the fish marker with the pointer or ' +
-            key('left') +
-            ' / ' +
-            key('right') +
-            '. Press ' +
-            key('land') +
-            ' when calm.'
-          : away && !fight
-            ? (s.ice
-                ? 'Drill with the guide, then lower the line. Set depth with the arrows. Lift the jig with ' +
-                  key('jig') +
-                  ' and pause.'
-                : 'The skipper follows your course. Trolling works underway. Drift bait fishes at stops. Adjust depth with the arrows.') +
-              ' Press ' +
-              key('hook') +
-              ' on a take.'
-            : pr
-              ? [
-                  'Aim into the dashed ring. Hold the cast button and release in the gold band.',
-                  'Try an early release, then compare the range.',
-                  'Make a free cast. Hold for about ¾ second, then release.',
-                  'Start the session. Tap ' +
-                    key('reel') +
-                    ' to reel, adjust speed with ' +
-                    key('faster') +
-                    ' / ' +
-                    key('slower') +
-                    ' and lift with ' +
-                    key('hook') +
-                    ' on a bite.',
-                ][Math.min(3, s.attempt)]
-              : ready
-                ? s.e.spot.clue +
-                  ' Move to aim. Hold left click or ' +
-                  key('cast') +
-                  ' and release in the gold band.'
-                : fight
-                  ? 'Ease off on runs. Tap ' +
-                    key('reel') +
-                    ' between runs. Lift the rod, then tap while lowering. Loosen drag if tension stays high.'
-                  : s.e.bait.description +
-                    (s.rig === 'spin' ? ' Tap ' + key('reel') + ' to retrieve.' : ' Wait for a take.') +
-                    ' Flick up or press ' +
-                    key('hook') +
-                    ' on a take.'
+        marlin && fight
+          ? 'Rest through jumps. Ease the drag on a hard run. Tap ' +
+            key('reel') +
+            ' between runs and pause to regain stamina.'
+          : phase === 'landing'
+            ? 'Move the gold ring onto the fish marker with the pointer or ' +
+              key('left') +
+              ' / ' +
+              key('right') +
+              '. Press ' +
+              key('land') +
+              ' when calm.'
+            : away && !fight
+              ? (s.ice
+                  ? 'Drill with the guide, then lower the line. Set depth with the arrows. Lift the jig with ' +
+                    key('jig') +
+                    ' and pause.'
+                  : 'The skipper follows your course. Trolling works underway. Drift bait fishes at stops. Adjust depth with the arrows.') +
+                ' Press ' +
+                key('hook') +
+                ' on a take.'
+              : pr
+                ? [
+                    'Aim into the dashed ring. Hold the cast button and release in the gold band.',
+                    'Try an early release, then compare the range.',
+                    'Make a free cast. Hold for about ¾ second, then release.',
+                    'Start the session. Tap ' +
+                      key('reel') +
+                      ' to reel, adjust speed with ' +
+                      key('faster') +
+                      ' / ' +
+                      key('slower') +
+                      ' and lift with ' +
+                      key('hook') +
+                      ' on a bite.',
+                  ][Math.min(3, s.attempt)]
+                : ready
+                  ? s.e.spot.clue +
+                    ' Move to aim. Hold left click or ' +
+                    key('cast') +
+                    ' and release in the gold band.'
+                  : fight
+                    ? 'Ease off on runs. Tap ' +
+                      key('reel') +
+                      ' between runs. Lift the rod, then tap while lowering. Loosen drag if tension stays high.'
+                    : s.e.bait.description +
+                      (s.rig === 'spin' ? ' Tap ' + key('reel') + ' to retrieve.' : ' Wait for a take.') +
+                      ' Flick up or press ' +
+                      key('hook') +
+                      ' on a take.'
       hud.innerHTML = s.paused
         ? `<div class="overlay"><section class="panel"><h2>Paused</h2>${btn('pause', 'Resume', 'play', 'primary')}${btn('quit', 'Leave session')}</section></div>`
         : `
@@ -316,11 +321,11 @@ export async function play(root, s, prefs, sound, exit) {
  <div class="bottom">
  ${
    caught
-     ? `<div class="glass"><small>${s.fish.id === s.m.id ? 'Target landed' : 'Incidental catch'}</small><h3>${PROFILES[s.fish.id].name}</h3>${s.fish.length} cm · ${s.fish.weight.toFixed(2)} kg<br>${away ? (s.ice ? 'Keep fish off snow. An adult handles the hook.' : 'The crew keeps the fish in the water alongside.') : 'Keep fish wet and support the body. Follow local rules.'}</div>${btn('release', 'Release fish', 'waves', 'primary')}`
+     ? `<div class="glass"><small>${marlin ? 'Alongside · Crew ready' : s.fish.id === s.m.id ? 'Target landed' : 'Incidental catch'}</small><h3>${PROFILES[s.fish.id].name}</h3>${s.fish.length} cm · ${s.fish.weight.toFixed(2)} kg<br>${marlin ? 'Stay clear of the bill. The crew will free the leader and let the fish swim away.' : away ? (s.ice ? 'Keep fish off snow. An adult handles the hook.' : 'The crew keeps the fish in the water alongside.') : 'Keep fish wet and support the body. Follow local rules.'}</div>${btn('release', marlin ? 'Release with crew' : 'Release fish', 'waves', 'primary')}`
      : phase === 'release'
        ? ''
        : `
- <div class="glass"><small>${s.e.rig.name}</small>${s.e.bait.name}<div id="depth"></div><div id="pace"></div></div>
+ <div class="glass"><small>${s.e.rig.name}</small>${s.e.bait.name}<div id="depth"></div><div id="pace"></div>${fight && marlin ? '<div id="effort"></div>' : ''}</div>
  ${ready && !away ? '<div class="glass" style="min-width:245px"><small>Hold to cast · release in gold</small><div class="meter"><b></b></div></div>' : fight ? `<div class="glass" style="min-width:245px"><div id="tension"></div><div class="meter load"><b></b></div><label>Drag <span id="drag"></span> · ${key('loosen')} / ${key('tighten')}<input type="range" min="5" max="100" value="${s.drag}"></label></div>` : ''}
  <div class="row">${phase === 'landing' ? control('land', s.ice ? 'Guide through' : away ? 'Signal crew' : 'Scoop', 'primary') : phase === 'drill' ? '<span class="glass">Drilling…</span>' : ready ? (away ? control('cast', s.ice ? (s.drill < 1 ? 'Drill hole' : 'Lower jig') : 'Set line', 'primary') : s.empty ? btn('bait', 'Re-bait', '', 'primary') : control('cast', 'Hold to cast', 'primary')) : phase === 'snag' ? btn('recover', 'Recover rig · 8 s') : phase === 'bite' ? control('hook', s.rig === 'hair' ? 'Lift rod' : 'Set hook', 'primary') : phase === 'flight' ? '' : away && !fight ? control('faster', 'Shallower') + control('slower', 'Deeper') + (s.ice ? control('jig', 'Jig', 'primary') : '') : control('slower', '−') + '<span class="glass">Speed ' + s.speed + '</span>' + control('faster', '+') + control('reel', 'Tap to reel', 'primary')}</div>`
  }</div>`
@@ -389,16 +394,21 @@ export async function play(root, s, prefs, sound, exit) {
             ? 'Calm · line up the ring'
             : 'Surge · wait'
         : fight && s.running
-          ? 'Run · ease off'
-          : phase === 'snag'
-            ? 'Snag · stop reeling and lower the rod to ease free'
-            : phase === 'bite'
-              ? (s.rig === 'hair' ? 'Take! Lift · ' : 'Bite! Set hook · ') + key('hook')
-              : s.time < s.until
-                ? s.message
-                : ''
+          ? marlin
+            ? (s.tailwalk ? 'Tail-walk' : s.jump > 0.1 ? 'Jump' : 'Run') + ' · ease off'
+            : 'Run · ease off'
+          : marlin && fight && s.stamina < 0.23
+            ? 'Rest to rebuild stamina'
+            : phase === 'snag'
+              ? 'Snag · stop reeling and lower the rod to ease free'
+              : phase === 'bite'
+                ? (s.rig === 'hair' ? 'Take! Lift · ' : 'Bite! Set hook · ') + key('hook')
+                : s.time < s.until
+                  ? s.message
+                  : ''
     el('toast').hidden = !msg
     el('toast').textContent = msg
+    if (marlin && fight) el('toast').style.top = '9%'
     if (phase === 'landing') {
       el('toast').style.top = '12%'
       el('zone').style.left = 50 + 50 * s.netX + '%'
@@ -408,6 +418,9 @@ export async function play(root, s, prefs, sound, exit) {
     if ((ready && !away) || fight)
       hud.querySelector('.meter b').style.marginLeft = clamp(fight ? s.tension : s.charge / 1.12) * 99 + '%'
     if (fight) {
+      if (marlin)
+        el('effort').textContent =
+          'Stamina ' + Math.round(s.stamina * 100) + '% · Fish energy ' + Math.round(s.energy * 100) + '%'
       el('tension').textContent =
         (s.tension < 0.1 ? 'Slack' : s.tension > 0.82 ? 'High load' : 'Controlled') +
         (s.slip ? ' · Drag slipping' : '')
@@ -436,7 +449,7 @@ export async function play(root, s, prefs, sound, exit) {
       el('depth').textContent =
         ready || phase === 'flight'
           ? s.e.spot.name
-          : s.dist.toFixed(1) +
+          : (marlin && fight ? s.line : s.dist).toFixed(1) +
             ' m line' +
             (fight
               ? ''

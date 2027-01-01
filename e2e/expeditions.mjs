@@ -48,26 +48,42 @@ try {
   }
   const tick = (ms) => page.evaluate((ms) => window.tick(ms), ms)
   const key = async (k) => page.keyboard.press(k)
-  for (const mode of ['ice', 'sea']) {
+  for (const target of process.env.TARGET ? [process.env.TARGET] : ['perch', 'mahi', 'marlin']) {
+    const mode = target === 'perch' ? 'ice' : 'sea'
+    const marlin = target === 'marlin'
+    const shot = (name) => snap(target + '-' + name)
     await click('grounds')
     await snap('grounds')
     await click('choose:' + mode)
-    await page
-      .locator('[data-film=exit]')
-      .first()
-      .evaluate((b) => b.click())
+    if (!(await page.evaluate((mode) => JSON.parse(localStorage.stillwater1).seen?.[mode], mode)))
+      await page
+        .locator('[data-film=exit]')
+        .first()
+        .evaluate((b) => b.click())
     const button = page.locator('[data-action=depart]')
     assert.ok(await button.isDisabled())
     if (mode === 'ice') {
       await click('waypoint:3')
       assert.ok(await button.isDisabled())
     }
-    await click('waypoint:0')
+    if (marlin) {
+      await page.locator('[data-plan=target]').evaluate((b) => {
+        b.value = 'marlin'
+        b.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      assert.equal(await page.locator('[data-plan=gear]').inputValue(), 'marlin-troll')
+      await click('marlinFilm')
+      await page
+        .locator('[data-film=exit]')
+        .first()
+        .evaluate((b) => b.click())
+      await click('waypoint:3')
+    } else await click('waypoint:0')
     if (mode === 'ice')
       for (const id of ['kit', 'adult', 'conditions'])
         await page.locator('[data-plan=' + id + ']').evaluate((b) => b.click())
     assert.ok(await button.isEnabled())
-    await snap(mode + '-plan')
+    await shot('plan')
     await click('depart')
     await page.waitForSelector('canvas', { state: 'attached' })
     await tick(1)
@@ -87,31 +103,44 @@ try {
       if ((await text()).includes('Set hook')) break
     }
     console.log(await text())
-    await snap(mode + '-bite')
+    await shot('bite')
     await key('f')
     await tick(600)
-    for (let i = 0; i < 180; i++) {
+    if (marlin) {
+      assert.match(await text(), /Jump · ease off/)
+      await shot('jump')
+      await tick(1450)
+      assert.match(await text(), /Tail-walk/)
+      await shot('walk')
+    }
+    for (let i = 0; i < 350; i++) {
       const hud = await text()
       if (hud.includes('Aligned')) break
       const landing = /Signal crew|Guide through/.test(hud)
-      if (!landing && !hud.includes('Run ·')) await key('Space')
+      if (!landing && !hud.includes('· ease off')) await key('Space')
       await tick(landing ? 110 : 400)
     }
     console.log(await text())
-    await snap(mode + '-land')
+    await shot('land')
     assert.match(await text(), /Aligned/)
     await key('e')
     await tick(110)
+    if (marlin) assert.match(await text(), /Release with crew/)
     await click('release')
+    if (marlin) {
+      await tick(680)
+      await shot('release')
+    }
     await tick(2200)
     assert.match(await text(), /Expedition complete/)
     await click('journal')
-    await click('profile:' + (mode === 'ice' ? 'perch' : 'mahi'))
+    await click('profile:' + target)
     assert.match(await text(), /Longest/)
+    if (marlin) assert.match(await text(), /Bluewater trophy/)
     await click('home')
   }
   assert.deepEqual(errors, [])
-  console.log('Both expedition wins and journal entries passed')
+  console.log('Expedition wins and journal entries passed')
 } finally {
   await browser.close()
 }
