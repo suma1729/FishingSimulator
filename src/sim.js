@@ -33,11 +33,27 @@ export function interest(id, length, e, depth, bottom, quality, mission) {
     climate
   )
 }
+// Cycle in seconds, fraction spent running, pull and lateral beat. Game tuning.
+const patterns = {
+  pike: [5, 0.31, 1.8, 1.5],
+  perch: [3, 0.22, 0.96, 2.4],
+  roach: [3.8, 0.18, 0.77, 2.1],
+  rudd: [3, 0.2, 0.81, 2.7],
+  bream: [6, 0.29, 1.22, 0.84],
+  tench: [5, 0.36, 1.46, 1.32],
+  carp: [7, 0.42, 1.85, 0.88],
+  zander: [4, 0.28, 1.42, 1.8],
+  mahi: [4, 0.28, 1.64, 2.3],
+  blackfin: [7, 0.47, 1.8, 1.05],
+  marlin: [11, 0.38, 4.65, 1.65],
+  wahoo: [5, 0.24, 2.3, 2.7],
+}
 export class Session {
   constructor(index, config, depth, practice = false, seed = Date.now()) {
     this.index = index
+    this.mode = 'shore'
     this.m = MISSIONS[index]
-    this.map = MAPS[this.m.mapId]
+    this.map = MAPS[this.m?.mapId]
     this.depthAt = depth
     this.ambient = rng(seed + 1)
     this.rand = rng(seed)
@@ -45,7 +61,7 @@ export class Session {
     this.practice = practice
     Object.assign(this, {
       time: 0,
-      left: this.m.durationSeconds,
+      left: this.m?.durationSeconds ?? 360,
       events: [],
       catches: [],
       speed: 3,
@@ -61,6 +77,8 @@ export class Session {
       poor: 0,
       wet: 0,
     })
+    this.resetReel()
+    if (index === null) return
     this.equip(config)
     this.ready()
   }
@@ -104,14 +122,28 @@ export class Session {
     return this.catches.filter((f) => f.id === this.m.id).length >= this.m.targetCount
   }
   get canLand() {
-    return (
-      this.phase === 'fight' &&
-      this.dist < 3.2 &&
-      this.tension < 0.86 &&
-      this.tension > 0.04 &&
-      !this.slip &&
-      this.energy < 0.82
-    )
+    return this.phase === 'landing' && this.calm && Math.abs(this.netX - this.fishX) < this.tolerance
+  }
+  get tolerance() {
+    return this.mode === 'sea' ? 0.24 : this.fish?.length < 45 ? 0.36 : 0.29
+  }
+  resetReel() {
+    this.pulses = []
+    this.drive = 0
+    this.reeling = false
+  }
+  tap() {
+    if (this.paused || !['fight', 'retrieve'].includes(this.phase)) return
+    const interval = this.assist ? 0.48 : 0.24
+    if (this.time - (this.pulses.at(-1) ?? -1) < interval - 0.00001) return
+    this.pulses.push(this.time)
+  }
+  wind(dt) {
+    const span = this.assist ? 0.94 : 0.6
+    this.pulses = this.pulses.filter((t) => this.time - t < span)
+    const power = this.pulses.reduce((sum, t) => sum + Math.sin((Math.PI * (this.time - t)) / span), 0)
+    this.drive += (Math.min(1.48, power * (this.assist ? 1.32 : 1)) - this.drive) * (1 - Math.exp(-dt * 16))
+    this.reeling = this.drive > 0.04
   }
   event(type, details = {}) {
     this.events.push({ type, time: this.time, ...details })
@@ -125,6 +157,11 @@ export class Session {
     this.until = this.time + 3
   }
   ready(msg) {
+    this.resetReel()
+    this.tailwalk = false
+    this.running = false
+    this.jump = 0
+    this.misses = 0
     this.enter('ready')
     this.fish = null
     this.tension = this.charge = this.rodX = this.rodY = this.prevY = 0
@@ -152,17 +189,67 @@ export class Session {
   }
   hook() {
     if (this.phase !== 'bite') return
+    this.resetReel()
     this.enter('fight')
     this.event('hook')
     this.line = this.dist - 0.2
+    this.lastWind = this.time
+    this.stamina = 1
+    this.runAge = 0
+    this.hookedAt = this.time
+    this.maxLine = this.line
     this.energy = 1
     this.slack = this.over = 0
     this.tension = 0.3
     this.rodY = 0.25
   }
+  approach() {
+    this.enter('landing')
+    this.resetReel()
+    this.netX = 0
+    this.slip = false
+    this.tailwalk = false
+    this.running = false
+    this.jump = 0
+    this.calm = false
+    this.fishX = 0.68
+    this.dist = 1.85
+    this.tension = 0.38
+  }
+  guide(dt) {
+    const t = this.age * (this.mode === 'sea' ? 1.16 : 1)
+    this.fishX = 0.68 * Math.cos(t * 1.14) + 0.08 * Math.sin(2 * t)
+    this.calm = t > 0.65 && Math.sin(t * 2.15) < 0.6
+    this.tension = this.calm ? 0.32 : 0.71
+    this.point = { x: this.fishX * 1.35, y: 0.045, z: -1.85 }
+    if (this.age > 13) this.missNet()
+  }
+  missNet() {
+    this.event('missNet')
+    if (++this.misses >= 3) {
+      this.lose('Fish slipped away · line up and wait for a calm moment')
+      return
+    }
+    this.dist = this.mode === 'sea' ? 7 : 4.7
+    this.line = this.dist - 0.2
+    this.lastWind = this.time
+    this.energy = 0.49
+    this.slack = this.over = 0
+    this.enter('fight')
+    this.tell('It surged away · recover line and try again')
+  }
   land() {
+    if (this.phase !== 'landing') return
+    if (!this.canLand) {
+      this.missNet()
+      return
+    }
     if (this.canLand) {
       this.splash = null
+      if (this.fish.id === 'marlin') {
+        this.fish.fightSeconds = Math.round(this.time - this.hookedAt)
+        this.fish.maxLine = Math.round(this.maxLine)
+      }
       this.catches.push({ ...this.fish, time: this.time })
       this.event('land', this.fish)
       this.enter('landed')
@@ -180,6 +267,7 @@ export class Session {
   step(dt) {
     if (this.paused || this.phase === 'done' || this.phase === 'landed') return
     this.time += dt
+    this.wind(dt)
     this.age += dt
     if (!this.practice && this.phase !== 'release' && (this.left -= dt) <= 0) {
       this.left = 0
@@ -190,7 +278,11 @@ export class Session {
     if (this.clue && (this.clue.age += dt) > 1.6) this.clue = null
     if (!this.clue && this.ambient() < dt * 0.22)
       this.clue = { x: (this.ambient() - 0.5) * 16, z: -5 - this.ambient() * 17, age: 0 }
+    if (this.advance?.(dt)) return
     switch (this.phase) {
+      case 'landing':
+        this.guide(dt)
+        break
       case 'release':
         if (this.age > 2) {
           if (this.won) this.enter('done')
@@ -254,7 +346,12 @@ export class Session {
           this.tension = 0
           if (this.rig === 'spin') {
             this.enter('retrieve')
-            this.tell('Missed take · keep retrieving')
+            this.fish = null
+            this.tell(
+              this.mode === 'shore'
+                ? 'Missed take · keep retrieving'
+                : 'Missed take · watch for the next bite',
+            )
           } else {
             this.empty = true
             this.ready('Bait taken · hook missed')
@@ -268,7 +365,7 @@ export class Session {
   }
   retrieve(dt) {
     const { variant: v, reel } = this.e
-    const speed = this.reeling ? reel.retrieveMps * this.speed * 0.42 : 0
+    const speed = this.reeling ? reel.retrieveMps * this.speed * 0.42 * this.drive : 0
     this.dist -= speed * dt
     if (this.dist < 1.6) {
       this.empty = this.rig !== 'spin' && this.events.filter((e) => e.type === 'cast').length % 3 === 0
@@ -356,33 +453,75 @@ export class Session {
     const { reel, line, rod, leader } = this.e
     const weak = Math.max(2, this.e.lineStrengthN * 0.78)
     const limit = (this.drag / 100) * 1.35 * Math.min(weak, reel.maxDragN)
-    const run = Math.sin(this.age * 1.68) > 0.45,
-      side = Math.sin(this.age * 1.15)
-    const power = clamp(0.65 + this.fish.weight * 0.12, 0.7, 1.6) * SPECIES[this.fish.id].fightPower
-    const thrust = (run ? 1.5 : 0.34) * this.energy * clamp(power, 0.5, 1.65)
-    const recovery = this.reeling ? reel.retrieveMps * this.speed * 0.45 : 0
+    const [period, fraction, power, beat] = patterns[this.fish.id]
+    const sea = this.mode === 'sea'
+    const marlin = this.fish.id === 'marlin'
+    const size = clamp(this.fish.length / (marlin ? 275 : sea ? 115 : 70), 0.42, 1.5)
+    const cycle = (this.age / (period * (0.86 + 0.17 * size))) % 1
+    const burst = this.fish.id === 'wahoo' && this.age < 2.1
+    const run = (this.running = this.energy > 0.22 && (burst || cycle < fraction))
+    const side = Math.sin(this.age * beat + Math.sin(this.age * 0.78))
+    this.jump = run && this.fish.id === 'mahi' ? Math.max(0, Math.sin((cycle / fraction) * Math.PI)) : 0
+    if (marlin) {
+      this.maxLine = Math.max(this.line, this.maxLine)
+      this.runAge = run ? this.runAge + dt : 0
+      // A breach, then a short series of tail beats before submerging.
+      const t = this.runAge
+      this.tailwalk = t > 1.55 && t < 3.6
+      this.jump =
+        t < 1.4
+          ? Math.sin((t * Math.PI) / 1.4)
+          : this.tailwalk
+            ? (0.7 + 0.15 * Math.sin(13 * t)) * Math.min(1, (t - 1.55) * 4, (3.6 - t) * 4)
+            : 0
+      if (run) this.lastWind = this.time
+      const effort = (this.drive * this.speed) / 3
+      this.stamina = clamp(this.stamina + dt * (effort < 0.12 ? 0.095 : -effort * (run ? 0.18 : 0.064)))
+    }
+    if (this.drive > 0.15) this.lastWind = this.time
+    const coasting = this.time - this.lastWind > 5
+    const thrust = coasting ? -0.65 : (run ? power * (0.77 + 0.3 * size) : 0.27) * this.energy
+    const recovery = this.reeling
+      ? reel.retrieveMps * this.speed * 0.45 * this.drive * (marlin ? 0.42 + 0.58 * this.stamina : 1)
+      : 0
     if (!this.slip) this.line = Math.max(1.35, this.line - recovery * dt)
     this.bearing = clamp(this.bearing + dt * (side * 0.18 + this.rodX * 0.08), -0.8, 0.8)
     const extension = this.dist - this.line + 0.48 * this.rodY - 0.24 * side * this.rodX
     const stiffness = 1 / (0.48 + line.stretch * this.dist * 0.25 + rod.flex * 0.32)
     const damping = extension > 0 ? (thrust - this.tension * 2.7 + recovery) * 0.065 : 0
-    this.tension = clamp(extension * stiffness + damping, 0, 1.5)
+    this.tension = clamp(extension * stiffness + damping + (run ? 0.12 * recovery : 0), 0, 1.5)
     this.slip = this.tension * weak > limit && this.line < reel.capacityM
     if (this.slip)
       this.line = Math.min(reel.capacityM, this.line + dt * Math.min(4, (this.tension - limit / weak) * 17))
     this.dist = Math.max(1.6, this.dist + dt * (thrust - this.tension * 2.7 - (run ? 0 : 0.1)))
-    this.energy = clamp(this.energy + dt * (this.tension > 0.12 ? -0.104 : 0.025), 0.13, 1)
+    const fatigue = (marlin ? 0.018 : sea ? 0.057 : 0.116) / (0.68 + 0.32 * size)
+    this.energy = clamp(
+      this.energy + dt * (this.tension > 0.12 ? -fatigue * (run ? 1.4 : 1) : 0.034),
+      0.13,
+      1,
+    )
     if (this.tension < 0.04 || this.tension > 0.86) this.unsafe += dt
-    this.slack = this.tension < 0.035 ? this.slack + dt : 0
-    this.over = this.tension > 1 ? this.over + dt : 0
+    this.slack = this.tension < 0.055 ? this.slack + dt : Math.max(0, this.slack - dt * 2)
+    this.over = this.tension > (marlin ? 0.97 : 1) ? this.over + dt : 0
     this.point = {
       x: Math.sin(this.bearing) * this.dist,
       z: -Math.cos(this.bearing) * this.dist,
       y: -0.09 + 0.13 * Math.sin(this.age * 4),
     }
     if (run && !this.splash) this.splashAt(this.point)
+    if (
+      this.dist < 3 &&
+      this.energy < (marlin ? 0.32 : 0.69) &&
+      !run &&
+      this.tension > 0.045 &&
+      this.tension < 0.88 &&
+      !this.slip
+    ) {
+      this.approach()
+      return
+    }
     if (this.over > 0.24) this.lose('Line broke · lower drag during runs')
-    else if (this.slack > 2.6) this.lose('Hook slipped · recover slack sooner')
+    else if (this.slack > (sea ? 1.9 : 2.6)) this.lose('Hook slipped · recover slack sooner')
     else if (this.fish.id === 'pike' && !leader?.wire && this.rand() < dt * 0.1)
       this.lose('Bite-through · use a wire trace')
   }

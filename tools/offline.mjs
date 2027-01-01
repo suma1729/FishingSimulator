@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { extname } from 'node:path'
 
 const mime = {
+  '.svg': 'image/svg+xml',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
   '.png': 'image/png',

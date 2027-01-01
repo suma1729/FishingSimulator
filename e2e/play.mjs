@@ -18,10 +18,10 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') console.log(m.text())
   })
-  page.setDefaultTimeout(12000)
+  page.setDefaultTimeout(30000)
   await page.addInitScript(() => {
     Date.now = () => 1
-    localStorage.stillwater1 = JSON.stringify({ quality: 'low' })
+    localStorage.stillwater1 = JSON.stringify({ quality: 'low', seen: { shore: true } })
     let time = 0,
       queue = []
     window.requestAnimationFrame = (fn) => queue.push(fn)
@@ -42,7 +42,7 @@ try {
       .locator('[data-action="' + a + '"]')
       .first()
       .evaluate((b) => b.click())
-  const text = async () => await page.locator('body').innerText({ timeout: 3000 })
+  const text = async () => await page.locator('body').innerText({ timeout: 30000 })
   const snap = async (n) => {
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + n + '.jpg' })
   }
@@ -93,16 +93,23 @@ try {
   await snap('air')
   await tick(660)
   await snap('splash')
-  await page.keyboard.down('Space')
-  for (let i = 0; i < 38 && !(await text()).includes('Set hook'); i++) await tick(850)
+  for (let i = 0; i < 80 && !(await text()).includes('Set hook'); i++) {
+    await key('Space')
+    await tick(400)
+  }
   console.log(await text())
   await snap('bite')
   await key('f')
   await tick(600)
   await snap('fight')
-  for (let i = 0; i < 75 && !(await text()).includes('Land fish ·'); i++) await tick(880)
+  for (let i = 0; i < 180; i++) {
+    const hud = await text()
+    if (hud.includes('Aligned')) break
+    if (!/Run ·|Scoop/.test(hud)) await key('Space')
+    await tick(hud.includes('Scoop') ? 110 : 400)
+  }
+  console.log(await text())
   await key('e')
-  await page.keyboard.up('Space')
   for (let i = 0; i < 11; i++) await tick(110)
   console.log(await text())
   await snap('net')

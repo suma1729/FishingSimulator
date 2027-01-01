@@ -24,6 +24,7 @@ import {
   CircleHelp,
   X,
   ChevronRight,
+  Trophy,
   RotateCcw,
 } from 'lucide'
 export const icons = () =>
@@ -53,6 +54,7 @@ export const icons = () =>
       CircleHelp,
       X,
       ChevronRight,
+      Trophy,
       RotateCcw,
     },
   })
