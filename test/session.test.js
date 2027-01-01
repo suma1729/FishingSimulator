@@ -45,9 +45,9 @@ test('seeded encounter, hook and landing produce a consistent log', () => {
   function session() {
     const s = game()
     launch(s)
-    s.reeling = true
     for (let i = 0; i < 2400 && s.phase !== 'landed'; i++) {
       if (s.phase === 'bite') s.hook()
+      if (i % 24 === 0 && !s.running) s.tap()
       if (s.canLand) s.land()
       s.step(1 / 60)
     }
@@ -76,6 +76,8 @@ test('incidental catches and missed hooks preserve mission', () => {
   s.dist = 2
   s.tension = 0.4
   s.energy = 0.4
+  s.approach()
+  run(s, 1.35)
   s.land()
   s.enter('release')
   run(s, 2.1)

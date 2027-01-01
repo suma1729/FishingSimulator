@@ -105,7 +105,7 @@ export function createLake(T, renderer, scene, camera, mission, spot, settings) 
   let dirty = true
   const tex = (name, ext = 'jpg') => {
     const map = own(
-      new T.TextureLoader().load(import.meta.env.BASE_URL + 'lake/' + name + '.' + ext, () => (dirty = true)),
+      new T.TextureLoader().load(lakeURL(name,ext), () => (dirty = true)),
     )
     map.colorSpace = T.SRGBColorSpace
     map.wrapS = map.wrapT = T.RepeatWrapping
@@ -645,3 +645,4 @@ export function createLake(T, renderer, scene, camera, mission, spot, settings) 
     },
   }
 }
+export function lakeURL(name,ext){return import.meta.env.BASE_URL + 'lake/' + name + '.' + ext}

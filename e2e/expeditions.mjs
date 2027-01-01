@@ -1,0 +1,117 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || '/usr/bin/chromium',
+  args: ['--enable-unsafe-swiftshader', '--no-sandbox'],
+})
+try {
+  const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 760 } })
+  const errors = []
+  page.on('requestfailed', (request) => errors.push(request.url().slice(0, 120)))
+  page.on('pageerror', (e) => {
+    errors.push(e)
+    console.log(e)
+  })
+  page.on('response', (r) => {
+    if (r.status() >= 400) console.log(r.status(), r.url())
+  })
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.log(m.text())
+  })
+  page.setDefaultTimeout(30000)
+  await page.addInitScript(() => {
+    Date.now = () => 1
+    localStorage.stillwater1 = JSON.stringify({ quality: 'low', seen: { shore: true } })
+    let time = 0,
+      queue = []
+    window.requestAnimationFrame = (fn) => queue.push(fn)
+    window.tick = (ms) => {
+      time = (time || performance.now()) + ms
+      queue.splice(0).forEach((fn) => fn(time))
+    }
+  })
+  if (process.env.OFFLINE)
+    await page.route('**/*', (route) =>
+      route.request().isNavigationRequest()
+        ? route.fulfill({ path: process.env.OFFLINE, contentType: 'text/html' })
+        : route.abort(),
+    )
+  await page.goto(process.env.URL || 'http://localhost:3000', { waitUntil: 'networkidle' })
+  const click = async (a) =>
+    page
+      .locator('[data-action="' + a + '"]')
+      .first()
+      .evaluate((b) => b.click())
+  const text = async () => await page.locator('body').innerText({ timeout: 30000 })
+  const snap = async (n) => {
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/' + n + '.jpg' })
+  }
+  const tick = (ms) => page.evaluate((ms) => window.tick(ms), ms)
+  const key = async (k) => page.keyboard.press(k)
+  for (const mode of ['ice', 'sea']) {
+    await click('grounds')
+    await snap('grounds')
+    await click('choose:' + mode)
+    await page
+      .locator('[data-film=exit]')
+      .first()
+      .evaluate((b) => b.click())
+    const button = page.locator('[data-action=depart]')
+    assert.ok(await button.isDisabled())
+    if (mode === 'ice') {
+      await click('waypoint:3')
+      assert.ok(await button.isDisabled())
+    }
+    await click('waypoint:0')
+    if (mode === 'ice')
+      for (const id of ['kit', 'adult', 'conditions'])
+        await page.locator('[data-plan=' + id + ']').evaluate((b) => b.click())
+    assert.ok(await button.isEnabled())
+    await snap(mode + '-plan')
+    await click('depart')
+    await page.waitForSelector('canvas', { state: 'attached' })
+    await tick(1)
+    await tick(100)
+    console.log(await text())
+    await snap(mode)
+    if (mode === 'ice') {
+      await key('c')
+      await tick(500)
+      await tick(3300)
+      assert.match(await text(), /Lower jig/)
+    }
+    await key('c')
+    for (let i = 0; i < 100; i++) {
+      if (i % 5 === 0) await key('j')
+      await tick(400)
+      if ((await text()).includes('Set hook')) break
+    }
+    console.log(await text())
+    await snap(mode + '-bite')
+    await key('f')
+    await tick(600)
+    for (let i = 0; i < 180; i++) {
+      const hud = await text()
+      if (hud.includes('Aligned')) break
+      const landing = /Signal crew|Guide through/.test(hud)
+      if (!landing && !hud.includes('Run ·')) await key('Space')
+      await tick(landing ? 110 : 400)
+    }
+    console.log(await text())
+    await snap(mode + '-land')
+    assert.match(await text(), /Aligned/)
+    await key('e')
+    await tick(110)
+    await click('release')
+    await tick(2200)
+    assert.match(await text(), /Expedition complete/)
+    await click('journal')
+    await click('profile:' + (mode === 'ice' ? 'perch' : 'mahi'))
+    assert.match(await text(), /Longest/)
+    await click('home')
+  }
+  assert.deepEqual(errors, [])
+  console.log('Both expedition wins and journal entries passed')
+} finally {
+  await browser.close()
+}

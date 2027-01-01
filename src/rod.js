@@ -837,7 +837,7 @@ export function createRod(T, scene, camera) {
     const charge = phase === 'charge',
       flight = phase === 'flight',
       hanging = phase === 'ready' || charge
-    const fight = phase === 'fight',
+    const fight = phase === 'fight' || phase === 'landing',
       strike = phase === 'bite',
       release = phase === 'release',
       landed = phase === 'landed'
@@ -959,7 +959,12 @@ export function createRod(T, scene, camera) {
     pts.needsUpdate = true
     line.visible = !caught
 
-    net.visible = caught
+    net.visible = caught || phase === 'landing'
+    if (phase === 'landing') {
+      net.position.set(s.netX * 1.35, 0.033, -1.69)
+      net.rotation.y = 0
+      net.scale.setScalar(max(0.61, fish.length * 0.01055))
+    }
     specimen.visible = (caught || fight) && !!fish
     if (specimen.visible) {
       if (currentFish !== fish.id + fish.length) {
